@@ -1,0 +1,405 @@
+{
+  "pakiet": "nori-laguna-oprawa-raspberry-pi.zip",
+  "sha256": "a5e65947cee480b94bbab2cd13bd584e63dad18e1420d663e40120881396b2d8",
+  "populacja": {
+    "doby": 365,
+    "sekundy_ruchu_na_dobe": 22,
+    "cel": 18,
+    "mutacja": 20,
+    "przebiegi": [
+      {
+        "ziarno": 334,
+        "mieszkancy_na_starcie": 3,
+        "mieszkancy_na_koncu": 17,
+        "zakres_mieszkancow": [
+          3,
+          22
+        ],
+        "mediana_ostatnich_30_dob": 19.0,
+        "zakres_po_pierwszym_tygodniu": [
+          14,
+          22
+        ],
+        "doba_wymarcia": null,
+        "narodziny_z_par": 1336,
+        "nastepcy_matuzale": 23,
+        "zgony_mieszkancow": {
+          "age": 964,
+          "hunger": 354,
+          "exhaustion": 4
+        },
+        "zyjace_pokolenie": 157
+      },
+      {
+        "ziarno": 721,
+        "mieszkancy_na_starcie": 3,
+        "mieszkancy_na_koncu": 19,
+        "zakres_mieszkancow": [
+          3,
+          22
+        ],
+        "mediana_ostatnich_30_dob": 20.0,
+        "zakres_po_pierwszym_tygodniu": [
+          13,
+          22
+        ],
+        "doba_wymarcia": null,
+        "narodziny_z_par": 1322,
+        "nastepcy_matuzale": 24,
+        "zgony_mieszkancow": {
+          "age": 975,
+          "hunger": 328,
+          "exhaustion": 3
+        },
+        "zyjace_pokolenie": 162
+      },
+      {
+        "ziarno": 1729,
+        "mieszkancy_na_starcie": 3,
+        "mieszkancy_na_koncu": 18,
+        "zakres_mieszkancow": [
+          3,
+          22
+        ],
+        "mediana_ostatnich_30_dob": 20.0,
+        "zakres_po_pierwszym_tygodniu": [
+          15,
+          22
+        ],
+        "doba_wymarcia": null,
+        "narodziny_z_par": 1315,
+        "nastepcy_matuzale": 23,
+        "zgony_mieszkancow": {
+          "age": 969,
+          "hunger": 328,
+          "exhaustion": 3
+        },
+        "zyjace_pokolenie": 159
+      },
+      {
+        "ziarno": 512,
+        "mieszkancy_na_starcie": 3,
+        "mieszkancy_na_koncu": 20,
+        "zakres_mieszkancow": [
+          3,
+          22
+        ],
+        "mediana_ostatnich_30_dob": 19.5,
+        "zakres_po_pierwszym_tygodniu": [
+          15,
+          22
+        ],
+        "doba_wymarcia": null,
+        "narodziny_z_par": 1337,
+        "nastepcy_matuzale": 22,
+        "zgony_mieszkancow": {
+          "age": 963,
+          "hunger": 350,
+          "exhaustion": 7
+        },
+        "zyjace_pokolenie": 158
+      },
+      {
+        "ziarno": 54027,
+        "mieszkancy_na_starcie": 3,
+        "mieszkancy_na_koncu": 21,
+        "zakres_mieszkancow": [
+          3,
+          22
+        ],
+        "mediana_ostatnich_30_dob": 20.0,
+        "zakres_po_pierwszym_tygodniu": [
+          15,
+          22
+        ],
+        "doba_wymarcia": null,
+        "narodziny_z_par": 1326,
+        "nastepcy_matuzale": 24,
+        "zgony_mieszkancow": {
+          "age": 953,
+          "hunger": 352,
+          "exhaustion": 3
+        },
+        "zyjace_pokolenie": 162
+      },
+      {
+        "ziarno": 12711,
+        "mieszkancy_na_starcie": 3,
+        "mieszkancy_na_koncu": 20,
+        "zakres_mieszkancow": [
+          3,
+          22
+        ],
+        "mediana_ostatnich_30_dob": 20.0,
+        "zakres_po_pierwszym_tygodniu": [
+          15,
+          22
+        ],
+        "doba_wymarcia": null,
+        "narodziny_z_par": 1328,
+        "nastepcy_matuzale": 23,
+        "zgony_mieszkancow": {
+          "age": 964,
+          "hunger": 346,
+          "exhaustion": 1
+        },
+        "zyjace_pokolenie": 160
+      },
+      {
+        "ziarno": 101,
+        "mieszkancy_na_starcie": 3,
+        "mieszkancy_na_koncu": 19,
+        "zakres_mieszkancow": [
+          3,
+          22
+        ],
+        "mediana_ostatnich_30_dob": 20.0,
+        "zakres_po_pierwszym_tygodniu": [
+          14,
+          22
+        ],
+        "doba_wymarcia": null,
+        "narodziny_z_par": 1344,
+        "nastepcy_matuzale": 23,
+        "zgony_mieszkancow": {
+          "age": 935,
+          "hunger": 388,
+          "exhaustion": 5
+        },
+        "zyjace_pokolenie": 163
+      },
+      {
+        "ziarno": 8192,
+        "mieszkancy_na_starcie": 3,
+        "mieszkancy_na_koncu": 19,
+        "zakres_mieszkancow": [
+          3,
+          22
+        ],
+        "mediana_ostatnich_30_dob": 20.0,
+        "zakres_po_pierwszym_tygodniu": [
+          14,
+          22
+        ],
+        "doba_wymarcia": null,
+        "narodziny_z_par": 1328,
+        "nastepcy_matuzale": 22,
+        "zgony_mieszkancow": {
+          "age": 952,
+          "hunger": 357,
+          "exhaustion": 3
+        },
+        "zyjace_pokolenie": 162
+      },
+      {
+        "ziarno": 20261205,
+        "mieszkancy_na_starcie": 3,
+        "mieszkancy_na_koncu": 19,
+        "zakres_mieszkancow": [
+          3,
+          22
+        ],
+        "mediana_ostatnich_30_dob": 19.0,
+        "zakres_po_pierwszym_tygodniu": [
+          15,
+          22
+        ],
+        "doba_wymarcia": null,
+        "narodziny_z_par": 1342,
+        "nastepcy_matuzale": 23,
+        "zgony_mieszkancow": {
+          "age": 940,
+          "hunger": 380,
+          "exhaustion": 6
+        },
+        "zyjace_pokolenie": 163
+      },
+      {
+        "ziarno": 98761,
+        "mieszkancy_na_starcie": 3,
+        "mieszkancy_na_koncu": 20,
+        "zakres_mieszkancow": [
+          3,
+          22
+        ],
+        "mediana_ostatnich_30_dob": 19.0,
+        "zakres_po_pierwszym_tygodniu": [
+          16,
+          22
+        ],
+        "doba_wymarcia": null,
+        "narodziny_z_par": 1355,
+        "nastepcy_matuzale": 23,
+        "zgony_mieszkancow": {
+          "age": 937,
+          "hunger": 399,
+          "exhaustion": 2
+        },
+        "zyjace_pokolenie": 164
+      }
+    ]
+  },
+  "reakcje_i_powroty": [
+    {
+      "seed": 334,
+      "gull_frames": {
+        "1": 577,
+        "2": 215
+      },
+      "curious_fish": 8,
+      "returned": {
+        "outside": 8,
+        "castle": 10
+      }
+    },
+    {
+      "seed": 721,
+      "gull_frames": {
+        "1": 577,
+        "2": 215
+      },
+      "curious_fish": 7,
+      "returned": {
+        "outside": 5,
+        "castle": 4
+      }
+    },
+    {
+      "seed": 1729,
+      "gull_frames": {
+        "1": 577,
+        "2": 215
+      },
+      "curious_fish": 14,
+      "returned": {
+        "outside": 8,
+        "castle": 8
+      }
+    },
+    {
+      "seed": 54027,
+      "gull_frames": {
+        "1": 577,
+        "2": 215
+      },
+      "curious_fish": 24,
+      "returned": {
+        "outside": 22,
+        "castle": 15
+      }
+    },
+    {
+      "seed": 12711,
+      "gull_frames": {
+        "1": 577,
+        "2": 215
+      },
+      "curious_fish": 4,
+      "returned": {
+        "castle": 3
+      }
+    },
+    {
+      "seed": 101,
+      "gull_frames": {
+        "1": 577,
+        "2": 215
+      },
+      "curious_fish": 1,
+      "returned": {
+        "castle": 1
+      }
+    }
+  ],
+  "doby_na_przebieg_reakcji": 45,
+  "renderowanie_na_macu": {
+    "doba_demo_22_s": {
+      "cpu_mediana_ms": 1.936,
+      "cpu_p95_ms": 3.804,
+      "mediana_bajtow": 19846,
+      "srednia_bajtow": 56909,
+      "p95_bajtow": 299720,
+      "maks_bajtow": 307222
+    },
+    "12": {
+      "cpu_mediana_ms": 1.621,
+      "cpu_p95_ms": 1.889,
+      "mediana_bajtow": 13692,
+      "srednia_bajtow": 14181,
+      "p95_bajtow": 18690,
+      "maks_bajtow": 21974
+    },
+    "19": {
+      "cpu_mediana_ms": 1.631,
+      "cpu_p95_ms": 1.941,
+      "mediana_bajtow": 13548,
+      "srednia_bajtow": 14163,
+      "p95_bajtow": 18092,
+      "maks_bajtow": 22096
+    },
+    "0": {
+      "cpu_mediana_ms": 1.579,
+      "cpu_p95_ms": 1.862,
+      "mediana_bajtow": 11884,
+      "srednia_bajtow": 12297,
+      "p95_bajtow": 16400,
+      "maks_bajtow": 18706
+    }
+  },
+  "zapis": {
+    "interval_live_s": 3600,
+    "proby_nadpisania": 48,
+    "liczba_migawek_po_probach": 1,
+    "stary_zapis_wczytany": true,
+    "rodowod_zachowany": true,
+    "proba_bledu_i_ponowienia": true
+  },
+  "przegladarka": {
+    "pory": 5,
+    "bledy": [],
+    "orbity": {
+      "day": [
+        63.13725490196078,
+        206.9281045751634,
+        408.2352941176471
+      ],
+      "moon": [
+        137.33333333333331,
+        293.77777777777777,
+        411.1111111111111
+      ],
+      "waves": [
+        28.945346878752286,
+        26.989078664110288
+      ]
+    },
+    "warstwy": {
+      "fishTop": 34,
+      "topPixels": [
+        39,
+        36,
+        35,
+        37,
+        36,
+        40,
+        41,
+        41,
+        43,
+        35,
+        37,
+        35,
+        35,
+        36,
+        34,
+        38,
+        36,
+        39,
+        38,
+        42
+      ],
+      "movingCrests": true,
+      "ripplesBelowSurface": false
+    }
+  },
+  "test_warstw_tft": "Drobne fale poruszają się nad rybami, a wszystkie sprawdzone sylwetki mieszczą się pod taflą także przy skręcie."
+}

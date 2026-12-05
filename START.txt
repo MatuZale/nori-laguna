@@ -1,0 +1,56 @@
+NORI NA RASPBERRY PI
+
+Cykl doby, drobne fale, ruchome refleksy, kryjówki i przeloty mew.
+Autozapis w trybie rzeczywistym co godzinę do jednej migawki SQLite.
+
+Wydanie z rozrodem zwykłych ryb z żyjących par i bez ich uzupełniania
+z rezerwy. Aktualizacja wczytuje istniejący zapis akwarium.
+
+1. Podłącz Waveshare 4inch TFT Touch Shield (ILI9486) według tabeli
+   w program/README.md. Połączenia zmieniaj przy wyłączonym zasilaniu.
+   Shield zdejmij z Arduino Uno i ustaw SPI Config w pozycję D11–D13.
+
+2. Skopiuj nori-laguna-oprawa-raspberry-pi.zip na Raspberry Pi z Raspberry Pi OS.
+   W terminalu Pi, w katalogu z ZIP-em, wpisz
+
+     unzip nori-laguna-oprawa-raspberry-pi.zip
+     cd nori-laguna
+     bash instaluj.sh
+
+   Jeśli brakuje unzip, użyj python3 -m zipfile -e nori-laguna-oprawa-raspberry-pi.zip .
+
+3. Instalator pobiera pakiety, włącza SPI i ustawia autostart TFT.
+   Jeśli poprosi o ponowne uruchomienie Pi, wpisz sudo reboot.
+   Pliki programu trafiają do ~/akwarium-pi/program, a dane akwarium
+   do ~/akwarium-pi/dane. Dzienny posiłek jest ustawiony na 20:00 Warszawa.
+   Przy aktualizacji instalator wczyta poprzednią populację i jej ustawienia.
+
+   Stan usługi
+     systemctl --user status akwarium.service
+
+   Ostatnie wpisy dziennika
+     journalctl --user -u akwarium.service -n 40
+
+SZYBKA PRÓBA
+
+   W katalogu rozpakowanej paczki wpisz bash instaluj.sh --demo.
+   Doba trwa 22 sekundy. Próba ma osobny zapis. Jeżeli produkcyjne
+   akwarium działa w usłudze, skrypt zatrzyma je na czas próby
+   i wznowi po Ctrl+C.
+
+   Tabliczka przy zamku podaje liczebność całej żywej populacji i najwyższe
+   pokolenie wśród żyjących ryb. W świeżej próbie pierwsza noc zaczyna
+   się po około pięciu sekundach. W panelu możesz wybrać rybę, obejrzeć
+   jej pamięć miejsc oraz podać kolejne porcje pokarmu przy tablicy.
+
+   Do pierwszego uruchomienia w przeglądarce wybierz
+     bash instaluj.sh --przegladarka
+   Ten sam widok w przyspieszonej próbie otworzy polecenie
+     bash instaluj.sh --demo --przegladarka
+
+   Panel jest dostępny na Pi pod http://127.0.0.1:8765/. Żeby otworzyć
+   go na Macu, zestaw tunel SSH, podstawiając użytkownika i adres Pi
+
+     ssh -N -L 8765:127.0.0.1:8765 uzytkownik@adres-pi
+
+   Następnie otwórz http://127.0.0.1:8765/ w przeglądarce na Macu.

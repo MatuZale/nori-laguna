@@ -1,0 +1,13 @@
+[Unit]
+Description=Nori — akwarium ewolucyjne
+After=time-sync.target
+
+[Service]
+WorkingDirectory=%h/akwarium-pi
+Environment=GPIOZERO_PIN_FACTORY=lgpio
+ExecStart=/usr/bin/python3 %h/akwarium-pi/akwarium.py --display tft
+Restart=on-failure
+RestartSec=4
+
+[Install]
+WantedBy=default.target

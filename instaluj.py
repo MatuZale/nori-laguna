@@ -1,0 +1,199 @@
+#!/usr/bin/env python3
+"""Instalacja Nori na Raspberry Pi OS i uruchamianie krótkiej próby."""
+
+import argparse
+from pathlib import Path
+import os
+import shutil
+import subprocess
+import sys
+from tempfile import TemporaryDirectory, mkdtemp
+
+
+PACKAGE = Path(__file__).resolve().parent
+SERVICE = "akwarium.service"
+SYSTEMD = ("systemctl", "--user")
+LIVE_DB = "nori-ekosystem.sqlite3"
+DEMO_DB = "nori-ekosystem-test.sqlite3"
+PYTHON = "/usr/bin/python3"
+
+
+def run(*command, **kwargs):
+    options = {"check": True, **kwargs}
+    return subprocess.run(command, **options)
+
+
+def service_query(action):
+    return run(*SYSTEMD, action, "--quiet", SERVICE, check=False).returncode == 0
+
+
+def replace_path(destination, *, content=None, link=None):
+    with TemporaryDirectory(prefix=".nori-", dir=destination.parent) as staging:
+        candidate = Path(staging) / destination.name
+        if link is None:
+            candidate.write_bytes(content)
+        else:
+            candidate.symlink_to(link)
+        os.replace(candidate, destination)
+
+
+def contents_of(path):
+    if path.is_symlink():
+        return {"link": os.readlink(path)}
+    if path.exists():
+        return {"content": path.read_bytes()}
+    return None
+
+
+def render_unit(display):
+    return f"""[Unit]
+Description=Nori — akwarium ewolucyjne
+
+[Service]
+Type=exec
+WorkingDirectory=%h/akwarium-pi/program
+Environment=GPIOZERO_PIN_FACTORY=lgpio
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/usr/bin/python3 %h/akwarium-pi/program/akwarium.py --display {display} --state %h/akwarium-pi/dane/{LIVE_DB}
+Restart=on-failure
+RestartSec=4
+
+[Install]
+WantedBy=default.target
+""".encode("utf-8")
+
+
+def stage_release(source, target):
+    source_files = ("akwarium.py", "model.py", "network.py", "ecosystem.py", "tft.py",
+                    "web/app.js", "web/index.html", "web/style.css", "web/nori.png", "web/nori.json",
+                    "web/laguna.png", "web/laguna-ruch.png", "web/laguna-tablica.png", "web/laguna.json",
+                    "swiatlo.py", "web/swiatlo.js", "web/laguna-promienie.png")
+    if not all((source / filename).is_file() for filename in source_files):
+        raise ValueError("Wypakuj cały ZIP, razem z katalogiem program.")
+    versions = target / "wersje"
+    versions.mkdir(parents=True, exist_ok=True)
+    (target / "dane").mkdir(exist_ok=True)
+    release = Path(mkdtemp(prefix="ekosystem-", dir=versions))
+    try:
+        shutil.copytree(source, release, dirs_exist_ok=True, ignore=shutil.ignore_patterns("__pycache__", "dane"))
+        run(sys.executable, "-B", str(release / "akwarium.py"), "--simulate-days", "1",
+            stdout=subprocess.DEVNULL)
+    except BaseException:
+        shutil.rmtree(release)
+        raise
+    return release
+
+
+def install_service(target, unit_dir, release, display, start_now):
+    entry = target / "program"
+    if entry.exists() and not entry.is_symlink():
+        raise ValueError(f"Ścieżka {entry} jest zajęta. Przenieś ją, aby instalator mógł utworzyć skrót do programu.")
+    unit_dir.mkdir(parents=True, exist_ok=True)
+    unit = unit_dir / SERVICE
+    saved_entry = contents_of(entry)
+    saved_unit = contents_of(unit)
+    was_active = service_query("is-active")
+    was_enabled = service_query("is-enabled")
+    try:
+        if was_active:
+            run(*SYSTEMD, "stop", SERVICE)
+        replace_path(entry, link=os.path.relpath(release, target))
+        replace_path(unit, content=render_unit(display))
+        run(*SYSTEMD, "daemon-reload")
+        run(*SYSTEMD, "enable", SERVICE)
+        if start_now:
+            run(*SYSTEMD, "start", SERVICE)
+    except (OSError, subprocess.CalledProcessError, KeyboardInterrupt):
+        run(*SYSTEMD, "stop", SERVICE, check=False)
+        if not was_enabled:
+            run(*SYSTEMD, "disable", SERVICE, check=False)
+        for path, saved in ((entry, saved_entry), (unit, saved_unit)):
+            if saved is None:
+                path.unlink(missing_ok=True)
+            else:
+                replace_path(path, **saved)
+        run(*SYSTEMD, "daemon-reload", check=False)
+        if was_enabled:
+            run(*SYSTEMD, "enable", SERVICE, check=False)
+        if was_active:
+            run(*SYSTEMD, "start", SERVICE, check=False)
+        raise
+
+
+def prepare_system(display, user):
+    dependencies = ["python3", "tzdata"]
+    if display == "tft":
+        dependencies.extend(("raspi-config", "python3-pil", "python3-numpy", "python3-gpiozero", "python3-lgpio",
+                             "python3-spidev"))
+    run("sudo", "apt-get", "update")
+    run("sudo", "apt-get", "install", "-y", *dependencies)
+    if display == "browser":
+        return True
+    run("sudo", "raspi-config", "nonint", "do_spi", "0")
+    missing_groups = []
+    for name in ("gpio", "spi"):
+        existing = run("getent", "group", name, check=False, capture_output=True, text=True)
+        if existing.returncode == 0 and int(existing.stdout.split(":")[2]) not in [os.getgid(), *os.getgroups()]:
+            missing_groups.append(name)
+    if missing_groups:
+        run("sudo", "usermod", "-aG", ",".join(missing_groups), user)
+    run(PYTHON, "-c", "from PIL import Image; import numpy, gpiozero, lgpio, spidev")
+    device = Path("/dev/spidev0.0")
+    return not missing_groups and device.is_char_device() and os.access(device, os.R_OK | os.W_OK)
+
+
+def run_demo(target, display):
+    script = target / "program" / "akwarium.py"
+    if not script.is_file():
+        raise ValueError("Najpierw uruchom bash instaluj.sh.")
+    was_active = service_query("is-active")
+    if was_active:
+        print("Na czas próby zatrzymuję działające akwarium. Po wyjściu wznowię je.", flush=True)
+        run(*SYSTEMD, "stop", SERVICE)
+    try:
+        run(PYTHON, str(script), "--demo", "--display", display, "--state", str(target / "dane" / DEMO_DB))
+    finally:
+        if was_active:
+            run(*SYSTEMD, "start", SERVICE)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--przegladarka", action="store_true", help="Pokaż akwarium w przeglądarce na porcie 8765.")
+    parser.add_argument("--demo", action="store_true", help="Uruchom próbę z osobnym zapisem. Wyjdź przez Ctrl+C.")
+    args = parser.parse_args()
+    if sys.platform != "linux" or os.geteuid() == 0:
+        parser.error("Uruchom na Raspberry Pi OS ze zwykłego konta użytkownika.")
+    target = Path.home() / "akwarium-pi"
+    display = "browser" if args.przegladarka else "tft"
+    try:
+        run(*SYSTEMD, "show-environment", stdout=subprocess.DEVNULL)
+        if args.demo:
+            run_demo(target, display)
+            return 0
+        if (target / "program").exists() and not (target / "program").is_symlink():
+            raise ValueError(f"Ścieżka {target / 'program'} jest już zajęta przez pliki użytkownika.")
+        user = run("id", "-un", capture_output=True, text=True).stdout.strip()
+        start_now = prepare_system(display, user)
+        release = stage_release(PACKAGE / "program", target)
+        configuration = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
+        if not configuration.is_absolute():
+            configuration = Path.home() / ".config"
+        run("sudo", "loginctl", "enable-linger", user)
+        install_service(target, configuration / "systemd" / "user", release, display, start_now)
+    except KeyboardInterrupt:
+        print("Zakończono.")
+        return 130
+    except (ValueError, OSError, subprocess.CalledProcessError) as error:
+        print(f"Nori — {error}", file=sys.stderr)
+        return 1
+    print(f"Nori zainstalowane w {target}. Zapisy są w {target / 'dane'}.")
+    if start_now:
+        print("Uruchomiono usługę. Jej stan sprawdzisz poleceniem systemctl --user status akwarium.service.")
+    else:
+        print("Autostart włączony. Uruchom ponownie Pi przez sudo reboot, żeby wczytać SPI i uprawnienia.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#091c24">
+  <title>Nori · Akwarium ewolucyjne</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/swiatlo.js" defer></script>
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <div class="page">
+    <header class="masthead">
+      <div>
+        <p id="mode" class="muted">Łączenie z symulacją</p>
+        <h1>Nori · Akwarium ewolucyjne</h1>
+      </div>
+      <div class="mast-actions">
+        <a href="?widok=akwarium">Widok ekranowy</a>
+        <button id="invite" type="button" disabled hidden>Zaproś Matuzale</button>
+        <button class="primary" id="feed" disabled>Nakarm teraz</button>
+      </div>
+    </header>
+    <main class="layout">
+      <div class="column">
+        <section class="habitat panel" aria-label="Podgląd akwarium">
+          <div class="habitat-metrics">
+            <div><span class="muted">Populacja</span><strong id="population">—</strong><span class="muted" id="present"></span></div>
+            <div><span class="muted">Pasmo docelowe</span><strong id="bounds">—</strong></div>
+            <div><span class="muted">Najwyższe pokolenie w historii</span><strong id="generation">—</strong></div>
+          </div>
+          <canvas id="tank" width="480" height="320" role="img" aria-label="Żywy widok akwarium Nori. Rybę można też wybrać z listy w panelu obserwacji."></canvas>
+          <div class="habitat-time">
+            <span>Czas akwarium <strong id="clock">—</strong></span>
+            <span>Następne karmienie <strong id="next-feed">—</strong></span>
+          </div>
+          <div class="visit-status">
+            <span id="visit-label" role="status">Matuzale poza akwarium</span>
+            <span id="visit-reactions" class="muted"></span>
+            <a href="/wizyty.csv" download>Dziennik wizyt</a>
+          </div>
+        </section>
+        <section class="panel generations" aria-labelledby="generations-title">
+          <div class="section-head">
+            <h2 id="generations-title">Pokolenia</h2>
+            <a href="/rodowod.csv" download>Rodowód CSV</a>
+          </div>
+          <div class="totals">
+            <span>Narodziny <strong id="births">—</strong></span>
+            <span>Zgony <strong id="deaths">—</strong></span>
+            <span>Z nową mutacją <strong id="mutants">—</strong></span>
+            <span>Z rezerwy <strong id="rescues">—</strong></span>
+            <span>Automatyczne karmienia <strong id="feed-count">—</strong></span>
+            <span>Zmiany budowy sieci <strong id="topologies">—</strong></span>
+            <span>Potomstwo z wagami po nauce rodzica <strong id="inherited-learning">—</strong></span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <caption>Średnie cechy przy narodzinach</caption>
+              <thead><tr><th scope="col">Pok.</th><th scope="col">Ryby</th><th scope="col">Ciekawość</th><th scope="col">Stadność</th><th scope="col">Długość ciała</th><th scope="col">Ogon</th><th scope="col">Neurony</th></tr></thead>
+              <tbody id="cohorts"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+      <div class="column">
+        <section class="panel lineage" aria-labelledby="lineage-title">
+          <h2 id="lineage-title">Obserwacja ryby</h2>
+          <label class="fish-picker">Żywe ryby <select id="fish-select"><option value="">Wybierz rybę</option></select></label>
+          <div id="fish-info" class="fish-info"><p class="muted">Możesz też kliknąć rybę w akwarium.</p></div>
+          <section id="place-memory" aria-labelledby="memory-title" hidden>
+            <h3 id="memory-title">Pamięć żerowisk</h3>
+            <table class="memory-map">
+              <caption>Siła skojarzenia miejsca z pokarmem</caption>
+              <thead><tr><td></td><th scope="col">Lewa</th><th scope="col">Środek</th><th scope="col">Prawa</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">Góra</th>
+                  <td><span>0%</span><meter min="0" max="1" value="0" aria-hidden="true"></meter></td>
+                  <td><span>0%</span><meter min="0" max="1" value="0" aria-hidden="true"></meter></td>
+                  <td><span>0%</span><meter min="0" max="1" value="0" aria-hidden="true"></meter></td>
+                </tr>
+                <tr><th scope="row">Dół</th>
+                  <td><span>0%</span><meter min="0" max="1" value="0" aria-hidden="true"></meter></td>
+                  <td><span>0%</span><meter min="0" max="1" value="0" aria-hidden="true"></meter></td>
+                  <td><span>0%</span><meter min="0" max="1" value="0" aria-hidden="true"></meter></td>
+                </tr>
+              </tbody>
+            </table>
+            <p id="memory-note" class="muted"></p>
+          </section>
+          <details id="network-detail" hidden>
+            <summary>Połączenia wybranej ryby</summary>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th scope="col">Połączenie</th><th scope="col">Przy narodzinach</th><th id="network-when" scope="col">Teraz</th></tr></thead>
+                <tbody id="network-links"></tbody>
+              </table>
+            </div>
+          </details>
+          <h3>Ostatnie potomstwo</h3>
+          <ul id="newborns" class="newborns"><li class="muted">Po pierwszych narodzinach pojawi się tu rodowód.</li></ul>
+          <h3>Ostatnie zgony</h3>
+          <ul id="recent-deaths" class="newborns"><li class="muted">Brak zapisanych zgonów.</li></ul>
+        </section>
+        <section class="panel settings" aria-labelledby="settings-title">
+          <h2 id="settings-title">Warunki w akwarium</h2>
+          <form id="settings">
+            <div class="fields">
+              <label>Cel populacji <input name="target" type="number" min="8" max="32" value="18" required></label>
+              <label>Mutacja cechy (%) <input name="mutation" type="number" min="0" max="50" value="20" required></label>
+              <label>Karmienie (Warszawa) <input name="feed_at" type="time" value="20:00" required></label>
+              <label>Porcja na rybę <input name="ration" type="number" min="0.5" max="3" step="0.1" value="2.3" required></label>
+            </div>
+            <label>Rozkład pokarmu
+              <select name="layout">
+                <option value="spread">Rozproszony</option>
+                <option value="focused">Skupiony</option>
+                <option value="left">Karmnik po lewej</option>
+                <option value="right">Karmnik po prawej</option>
+                <option value="sign">Przy tablicy</option>
+              </select>
+            </label>
+            <button id="save" disabled>Zapisz ustawienia</button>
+            <p id="message" class="message" role="status"></p>
+          </form>
+        </section>
+      </div>
+    </main>
+  </div>
+</body>
+</html>

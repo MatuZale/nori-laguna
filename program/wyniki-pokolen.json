@@ -1,0 +1,244 @@
+{
+  "zrodlo": "symulacja",
+  "doby_na_przebieg": 36,
+  "energie": [
+    0.3,
+    0.52,
+    0.74
+  ],
+  "odleglosci_rekina": [
+    40,
+    80,
+    120,
+    160
+  ],
+  "metoda": "Każdy mieszkaniec G0 i każdy potomek pary od G3 dostaje 12 identycznych prób. Sieć z dnia narodzin wybiera reakcję po 12 krokach decyzyjnych przy nieruchomym pokarmie i rekinie. Pamięć osobnicza jest pusta, a uczenie w próbie wyłączone. Udział ucieczek mierzy skłonność do wyboru tej reakcji. Jednostką powtórzenia jest całe akwarium.",
+  "przebiegi": [
+    {
+      "ziarno": 334,
+      "zalozyciele": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "narodziny_z_par": 25,
+      "narodziny_z_rezerwy": 8,
+      "zgony": 27,
+      "najwyzsze_pokolenie": 14,
+      "narodziny_ze_zmiana_budowy": 6,
+      "przekazania_nowego_neuronu_z_rodzica_na_dziecko": 2,
+      "przyklad_przekazania": {
+        "rodzic": 23,
+        "dziecko": 25,
+        "neuron": 5,
+        "pokolenia": [
+          9,
+          10
+        ]
+      },
+      "decyzje_przy_rekinie": {
+        "G0": {
+          "ryby": 3,
+          "ucieczki": 9,
+          "proby": 36,
+          "udzial_proc": 25.0
+        },
+        "G3+_z_par": {
+          "ryby": 23,
+          "ucieczki": 119,
+          "proby": 276,
+          "udzial_proc": 43.12
+        }
+      },
+      "pominiete_proby_ryb_bez_zapisu_obwodu_ucieczki": 0
+    },
+    {
+      "ziarno": 721,
+      "zalozyciele": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "narodziny_z_par": 78,
+      "narodziny_z_rezerwy": 6,
+      "zgony": 68,
+      "najwyzsze_pokolenie": 14,
+      "narodziny_ze_zmiana_budowy": 14,
+      "przekazania_nowego_neuronu_z_rodzica_na_dziecko": 7,
+      "przyklad_przekazania": {
+        "rodzic": 38,
+        "dziecko": 43,
+        "neuron": 3,
+        "pokolenia": [
+          7,
+          8
+        ]
+      },
+      "decyzje_przy_rekinie": {
+        "G0": {
+          "ryby": 3,
+          "ucieczki": 11,
+          "proby": 36,
+          "udzial_proc": 30.56
+        },
+        "G3+_z_par": {
+          "ryby": 75,
+          "ucieczki": 268,
+          "proby": 900,
+          "udzial_proc": 29.78
+        }
+      },
+      "pominiete_proby_ryb_bez_zapisu_obwodu_ucieczki": 0
+    },
+    {
+      "ziarno": 1729,
+      "zalozyciele": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "narodziny_z_par": 21,
+      "narodziny_z_rezerwy": 8,
+      "zgony": 25,
+      "najwyzsze_pokolenie": 10,
+      "narodziny_ze_zmiana_budowy": 5,
+      "przekazania_nowego_neuronu_z_rodzica_na_dziecko": 6,
+      "przyklad_przekazania": {
+        "rodzic": 6,
+        "dziecko": 9,
+        "neuron": 3,
+        "pokolenia": [
+          1,
+          2
+        ]
+      },
+      "decyzje_przy_rekinie": {
+        "G0": {
+          "ryby": 3,
+          "ucieczki": 11,
+          "proby": 36,
+          "udzial_proc": 30.56
+        },
+        "G3+_z_par": {
+          "ryby": 16,
+          "ucieczki": 6,
+          "proby": 192,
+          "udzial_proc": 3.12
+        }
+      },
+      "pominiete_proby_ryb_bez_zapisu_obwodu_ucieczki": 0
+    },
+    {
+      "ziarno": 512,
+      "zalozyciele": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "narodziny_z_par": 32,
+      "narodziny_z_rezerwy": 4,
+      "zgony": 30,
+      "najwyzsze_pokolenie": 14,
+      "narodziny_ze_zmiana_budowy": 2,
+      "przekazania_nowego_neuronu_z_rodzica_na_dziecko": 0,
+      "przyklad_przekazania": null,
+      "decyzje_przy_rekinie": {
+        "G0": {
+          "ryby": 3,
+          "ucieczki": 10,
+          "proby": 36,
+          "udzial_proc": 27.78
+        },
+        "G3+_z_par": {
+          "ryby": 29,
+          "ucieczki": 32,
+          "proby": 348,
+          "udzial_proc": 9.2
+        }
+      },
+      "pominiete_proby_ryb_bez_zapisu_obwodu_ucieczki": 0
+    },
+    {
+      "ziarno": 54027,
+      "zalozyciele": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "narodziny_z_par": 78,
+      "narodziny_z_rezerwy": 7,
+      "zgony": 68,
+      "najwyzsze_pokolenie": 13,
+      "narodziny_ze_zmiana_budowy": 10,
+      "przekazania_nowego_neuronu_z_rodzica_na_dziecko": 8,
+      "przyklad_przekazania": {
+        "rodzic": 18,
+        "dziecko": 22,
+        "neuron": 3,
+        "pokolenia": [
+          5,
+          6
+        ]
+      },
+      "decyzje_przy_rekinie": {
+        "G0": {
+          "ryby": 3,
+          "ucieczki": 9,
+          "proby": 36,
+          "udzial_proc": 25.0
+        },
+        "G3+_z_par": {
+          "ryby": 76,
+          "ucieczki": 137,
+          "proby": 912,
+          "udzial_proc": 15.02
+        }
+      },
+      "pominiete_proby_ryb_bez_zapisu_obwodu_ucieczki": 0
+    },
+    {
+      "ziarno": 12711,
+      "zalozyciele": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "narodziny_z_par": 51,
+      "narodziny_z_rezerwy": 6,
+      "zgony": 40,
+      "najwyzsze_pokolenie": 14,
+      "narodziny_ze_zmiana_budowy": 10,
+      "przekazania_nowego_neuronu_z_rodzica_na_dziecko": 7,
+      "przyklad_przekazania": {
+        "rodzic": 18,
+        "dziecko": 20,
+        "neuron": 3,
+        "pokolenia": [
+          7,
+          8
+        ]
+      },
+      "decyzje_przy_rekinie": {
+        "G0": {
+          "ryby": 3,
+          "ucieczki": 9,
+          "proby": 36,
+          "udzial_proc": 25.0
+        },
+        "G3+_z_par": {
+          "ryby": 49,
+          "ucieczki": 242,
+          "proby": 588,
+          "udzial_proc": 41.16
+        }
+      },
+      "pominiete_proby_ryb_bez_zapisu_obwodu_ucieczki": 0
+    }
+  ]
+}

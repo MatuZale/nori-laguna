@@ -1,0 +1,89 @@
+{
+  "ziarna": [
+    334,
+    721,
+    1729,
+    512,
+    54027,
+    12711
+  ],
+  "stacje": [
+    [
+      69,
+      109
+    ],
+    [
+      651,
+      109
+    ]
+  ],
+  "limit_s": 8.0,
+  "procedura": "Trzy ryby domowe, dwa lustrzane przypisania karmnika, cztery kierunki startowe. Cztery rzeczywiście zjedzone porcje na stację, jedna nieudana wizyta przed zmianą. Próby na kopiach tej samej ryby z zamrożonym uczeniem. Warunek kontrolny wyłącza sam odczyt miejsc. Wybór strony mierzymy przed wejściem w zasięg wzroku. Próby tej samej ryby są powiązane.",
+  "udane_wygaszenia": 36,
+  "podsumowanie": [
+    {
+      "faza": "pierwsze_miejsce",
+      "odczyt_pamieci": false,
+      "proby": 144,
+      "wybor_przed_zobaczeniem": 64,
+      "zjedzone": 9,
+      "sredni_czas_z_limitem_s": 7.969,
+      "udzial_trafien_na_ziarno": [
+        0.417,
+        0.417,
+        0.417,
+        0.5,
+        0.417,
+        0.5
+      ]
+    },
+    {
+      "faza": "pierwsze_miejsce",
+      "odczyt_pamieci": true,
+      "proby": 144,
+      "wybor_przed_zobaczeniem": 143,
+      "zjedzone": 129,
+      "sredni_czas_z_limitem_s": 5.674,
+      "udzial_trafien_na_ziarno": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        0.958,
+        1.0
+      ]
+    },
+    {
+      "faza": "po_przeniesieniu",
+      "odczyt_pamieci": false,
+      "proby": 144,
+      "wybor_przed_zobaczeniem": 72,
+      "zjedzone": 1,
+      "sredni_czas_z_limitem_s": 7.996,
+      "udzial_trafien_na_ziarno": [
+        0.5,
+        0.5,
+        0.5,
+        0.5,
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "faza": "po_przeniesieniu",
+      "odczyt_pamieci": true,
+      "proby": 144,
+      "wybor_przed_zobaczeniem": 144,
+      "zjedzone": 128,
+      "sredni_czas_z_limitem_s": 5.744,
+      "udzial_trafien_na_ziarno": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  ]
+}

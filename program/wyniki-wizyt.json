@@ -1,0 +1,1570 @@
+{
+  "doby_na_przebieg": 36,
+  "podsumowanie": {
+    "narodziny": 324,
+    "zgony": 258,
+    "z_rezerwy": 39,
+    "zakonczone_wizyty": 115,
+    "reakcje": {
+      "seen": 889,
+      "fled": 257,
+      "ate": 119,
+      "hid": 50
+    },
+    "tablica": {
+      "mieszkancy": 330,
+      "ryby_w_zasiegu_kontaktu": 169,
+      "ryby_ze_skutecznym_podejsciem": 86,
+      "skuteczne_podejscia": 157
+    }
+  },
+  "samo_zagrozenie": [
+    {
+      "ryba": "Nori",
+      "energia": 0.3,
+      "odleglosc": 48,
+      "rekin": false,
+      "reakcja": "Szuka pokarmu",
+      "alarm": 0.0,
+      "po_odejsciu_rekina": "Szuka pokarmu"
+    },
+    {
+      "ryba": "Nori",
+      "energia": 0.3,
+      "odleglosc": 48,
+      "rekin": true,
+      "reakcja": "Ucieka",
+      "alarm": 0.771,
+      "po_odejsciu_rekina": "Szuka pokarmu"
+    },
+    {
+      "ryba": "Nori",
+      "energia": 0.3,
+      "odleglosc": 80,
+      "rekin": false,
+      "reakcja": "Szuka pokarmu",
+      "alarm": 0.0,
+      "po_odejsciu_rekina": "Szuka pokarmu"
+    },
+    {
+      "ryba": "Nori",
+      "energia": 0.3,
+      "odleglosc": 80,
+      "rekin": true,
+      "reakcja": "Szuka pokarmu",
+      "alarm": 0.619,
+      "po_odejsciu_rekina": "Szuka pokarmu"
+    },
+    {
+      "ryba": "Nori",
+      "energia": 0.3,
+      "odleglosc": 117,
+      "rekin": false,
+      "reakcja": "Szuka pokarmu",
+      "alarm": 0.0,
+      "po_odejsciu_rekina": "Szuka pokarmu"
+    },
+    {
+      "ryba": "Nori",
+      "energia": 0.3,
+      "odleglosc": 117,
+      "rekin": true,
+      "reakcja": "Szuka pokarmu",
+      "alarm": 0.443,
+      "po_odejsciu_rekina": "Szuka pokarmu"
+    },
+    {
+      "ryba": "Nori",
+      "energia": 0.86,
+      "odleglosc": 48,
+      "rekin": false,
+      "reakcja": "Eksploruje",
+      "alarm": 0.0,
+      "po_odejsciu_rekina": "Eksploruje"
+    },
+    {
+      "ryba": "Nori",
+      "energia": 0.86,
+      "odleglosc": 48,
+      "rekin": true,
+      "reakcja": "Ucieka",
+      "alarm": 0.771,
+      "po_odejsciu_rekina": "Eksploruje"
+    },
+    {
+      "ryba": "Nori",
+      "energia": 0.86,
+      "odleglosc": 80,
+      "rekin": false,
+      "reakcja": "Eksploruje",
+      "alarm": 0.0,
+      "po_odejsciu_rekina": "Eksploruje"
+    },
+    {
+      "ryba": "Nori",
+      "energia": 0.86,
+      "odleglosc": 80,
+      "rekin": true,
+      "reakcja": "Ucieka",
+      "alarm": 0.619,
+      "po_odejsciu_rekina": "Eksploruje"
+    },
+    {
+      "ryba": "Nori",
+      "energia": 0.86,
+      "odleglosc": 117,
+      "rekin": false,
+      "reakcja": "Eksploruje",
+      "alarm": 0.0,
+      "po_odejsciu_rekina": "Eksploruje"
+    },
+    {
+      "ryba": "Nori",
+      "energia": 0.86,
+      "odleglosc": 117,
+      "rekin": true,
+      "reakcja": "Eksploruje",
+      "alarm": 0.443,
+      "po_odejsciu_rekina": "Eksploruje"
+    },
+    {
+      "ryba": "Figa",
+      "energia": 0.3,
+      "odleglosc": 48,
+      "rekin": false,
+      "reakcja": "Szuka pokarmu",
+      "alarm": 0.0,
+      "po_odejsciu_rekina": "Szuka pokarmu"
+    },
+    {
+      "ryba": "Figa",
+      "energia": 0.3,
+      "odleglosc": 48,
+      "rekin": true,
+      "reakcja": "Ucieka",
+      "alarm": 0.771,
+      "po_odejsciu_rekina": "Szuka pokarmu"
+    },
+    {
+      "ryba": "Figa",
+      "energia": 0.3,
+      "odleglosc": 80,
+      "rekin": false,
+      "reakcja": "Szuka pokarmu",
+      "alarm": 0.0,
+      "po_odejsciu_rekina": "Szuka pokarmu"
+    },
+    {
+      "ryba": "Figa",
+      "energia": 0.3,
+      "odleglosc": 80,
+      "rekin": true,
+      "reakcja": "Szuka pokarmu",
+      "alarm": 0.619,
+      "po_odejsciu_rekina": "Szuka pokarmu"
+    },
+    {
+      "ryba": "Figa",
+      "energia": 0.3,
+      "odleglosc": 117,
+      "rekin": false,
+      "reakcja": "Szuka pokarmu",
+      "alarm": 0.0,
+      "po_odejsciu_rekina": "Szuka pokarmu"
+    },
+    {
+      "ryba": "Figa",
+      "energia": 0.3,
+      "odleglosc": 117,
+      "rekin": true,
+      "reakcja": "Szuka pokarmu",
+      "alarm": 0.443,
+      "po_odejsciu_rekina": "Szuka pokarmu"
+    },
+    {
+      "ryba": "Figa",
+      "energia": 0.86,
+      "odleglosc": 48,
+      "rekin": false,
+      "reakcja": "Eksploruje",
+      "alarm": 0.0,
+      "po_odejsciu_rekina": "Eksploruje"
+    },
+    {
+      "ryba": "Figa",
+      "energia": 0.86,
+      "odleglosc": 48,
+      "rekin": true,
+      "reakcja": "Ucieka",
+      "alarm": 0.771,
+      "po_odejsciu_rekina": "Eksploruje"
+    },
+    {
+      "ryba": "Figa",
+      "energia": 0.86,
+      "odleglosc": 80,
+      "rekin": false,
+      "reakcja": "Eksploruje",
+      "alarm": 0.0,
+      "po_odejsciu_rekina": "Eksploruje"
+    },
+    {
+      "ryba": "Figa",
+      "energia": 0.86,
+      "odleglosc": 80,
+      "rekin": true,
+      "reakcja": "Ucieka",
+      "alarm": 0.619,
+      "po_odejsciu_rekina": "Eksploruje"
+    },
+    {
+      "ryba": "Figa",
+      "energia": 0.86,
+      "odleglosc": 117,
+      "rekin": false,
+      "reakcja": "Eksploruje",
+      "alarm": 0.0,
+      "po_odejsciu_rekina": "Eksploruje"
+    },
+    {
+      "ryba": "Figa",
+      "energia": 0.86,
+      "odleglosc": 117,
+      "rekin": true,
+      "reakcja": "Ucieka",
+      "alarm": 0.443,
+      "po_odejsciu_rekina": "Eksploruje"
+    },
+    {
+      "ryba": "Mango",
+      "energia": 0.3,
+      "odleglosc": 48,
+      "rekin": false,
+      "reakcja": "Szuka pokarmu",
+      "alarm": 0.0,
+      "po_odejsciu_rekina": "Szuka pokarmu"
+    },
+    {
+      "ryba": "Mango",
+      "energia": 0.3,
+      "odleglosc": 48,
+      "rekin": true,
+      "reakcja": "Szuka pokarmu",
+      "alarm": 0.771,
+      "po_odejsciu_rekina": "Szuka pokarmu"
+    },
+    {
+      "ryba": "Mango",
+      "energia": 0.3,
+      "odleglosc": 80,
+      "rekin": false,
+      "reakcja": "Szuka pokarmu",
+      "alarm": 0.0,
+      "po_odejsciu_rekina": "Szuka pokarmu"
+    },
+    {
+      "ryba": "Mango",
+      "energia": 0.3,
+      "odleglosc": 80,
+      "rekin": true,
+      "reakcja": "Szuka pokarmu",
+      "alarm": 0.619,
+      "po_odejsciu_rekina": "Szuka pokarmu"
+    },
+    {
+      "ryba": "Mango",
+      "energia": 0.3,
+      "odleglosc": 117,
+      "rekin": false,
+      "reakcja": "Szuka pokarmu",
+      "alarm": 0.0,
+      "po_odejsciu_rekina": "Szuka pokarmu"
+    },
+    {
+      "ryba": "Mango",
+      "energia": 0.3,
+      "odleglosc": 117,
+      "rekin": true,
+      "reakcja": "Szuka pokarmu",
+      "alarm": 0.443,
+      "po_odejsciu_rekina": "Szuka pokarmu"
+    },
+    {
+      "ryba": "Mango",
+      "energia": 0.86,
+      "odleglosc": 48,
+      "rekin": false,
+      "reakcja": "Eksploruje",
+      "alarm": 0.0,
+      "po_odejsciu_rekina": "Eksploruje"
+    },
+    {
+      "ryba": "Mango",
+      "energia": 0.86,
+      "odleglosc": 48,
+      "rekin": true,
+      "reakcja": "Eksploruje",
+      "alarm": 0.771,
+      "po_odejsciu_rekina": "Eksploruje"
+    },
+    {
+      "ryba": "Mango",
+      "energia": 0.86,
+      "odleglosc": 80,
+      "rekin": false,
+      "reakcja": "Eksploruje",
+      "alarm": 0.0,
+      "po_odejsciu_rekina": "Eksploruje"
+    },
+    {
+      "ryba": "Mango",
+      "energia": 0.86,
+      "odleglosc": 80,
+      "rekin": true,
+      "reakcja": "Eksploruje",
+      "alarm": 0.619,
+      "po_odejsciu_rekina": "Eksploruje"
+    },
+    {
+      "ryba": "Mango",
+      "energia": 0.86,
+      "odleglosc": 117,
+      "rekin": false,
+      "reakcja": "Eksploruje",
+      "alarm": 0.0,
+      "po_odejsciu_rekina": "Eksploruje"
+    },
+    {
+      "ryba": "Mango",
+      "energia": 0.86,
+      "odleglosc": 117,
+      "rekin": true,
+      "reakcja": "Eksploruje",
+      "alarm": 0.443,
+      "po_odejsciu_rekina": "Eksploruje"
+    }
+  ],
+  "przebiegi": [
+    {
+      "ziarno": 334,
+      "populacja": [
+        4,
+        11
+      ],
+      "narodziny": 33,
+      "zgony": 27,
+      "przyczyny_smierci": {
+        "age": 26,
+        "hunger": 1,
+        "exhaustion": 0
+      },
+      "z_rezerwy": 8,
+      "najwyzsze_pokolenie": 14,
+      "zakonczone_wizyty": 20,
+      "tablica": {
+        "mieszkancy": 34,
+        "ryby_w_zasiegu_kontaktu": 21,
+        "ryby_ze_skutecznym_podejsciem": 15,
+        "skuteczne_podejscia": 26
+      },
+      "reakcje": {
+        "seen": 84,
+        "fled": 42,
+        "ate": 6,
+        "hid": 12
+      },
+      "wizyty": [
+        {
+          "id": 1,
+          "at": "2026-01-03T04:07:38+01:00",
+          "seen": 2,
+          "fled": 1,
+          "ate": 0,
+          "hid": 1,
+          "elapsed": 10.0
+        },
+        {
+          "id": 2,
+          "at": "2026-01-04T23:26:10+01:00",
+          "seen": 4,
+          "fled": 2,
+          "ate": 0,
+          "hid": 2,
+          "elapsed": 10.0
+        },
+        {
+          "id": 3,
+          "at": "2026-01-06T20:22:54+01:00",
+          "seen": 3,
+          "fled": 0,
+          "ate": 1,
+          "hid": 0,
+          "elapsed": 10.1
+        },
+        {
+          "id": 4,
+          "at": "2026-01-08T10:33:49+01:00",
+          "seen": 4,
+          "fled": 2,
+          "ate": 0,
+          "hid": 1,
+          "elapsed": 10.1
+        },
+        {
+          "id": 5,
+          "at": "2026-01-10T12:31:38+01:00",
+          "seen": 3,
+          "fled": 3,
+          "ate": 1,
+          "hid": 1,
+          "elapsed": 10.1
+        },
+        {
+          "id": 6,
+          "at": "2026-01-12T11:13:05+01:00",
+          "seen": 3,
+          "fled": 3,
+          "ate": 0,
+          "hid": 1,
+          "elapsed": 10.1
+        },
+        {
+          "id": 7,
+          "at": "2026-01-14T00:31:38+01:00",
+          "seen": 4,
+          "fled": 3,
+          "ate": 0,
+          "hid": 1,
+          "elapsed": 10.0
+        },
+        {
+          "id": 8,
+          "at": "2026-01-15T16:33:49+01:00",
+          "seen": 4,
+          "fled": 2,
+          "ate": 1,
+          "hid": 0,
+          "elapsed": 10.0
+        },
+        {
+          "id": 9,
+          "at": "2026-01-17T06:38:10+01:00",
+          "seen": 5,
+          "fled": 3,
+          "ate": 0,
+          "hid": 2,
+          "elapsed": 10.0
+        },
+        {
+          "id": 10,
+          "at": "2026-01-19T12:12:00+01:00",
+          "seen": 4,
+          "fled": 1,
+          "ate": 0,
+          "hid": 0,
+          "elapsed": 10.0
+        },
+        {
+          "id": 11,
+          "at": "2026-01-21T03:15:16+01:00",
+          "seen": 4,
+          "fled": 1,
+          "ate": 0,
+          "hid": 0,
+          "elapsed": 10.0
+        },
+        {
+          "id": 12,
+          "at": "2026-01-22T17:19:38+01:00",
+          "seen": 3,
+          "fled": 1,
+          "ate": 1,
+          "hid": 0,
+          "elapsed": 10.0
+        },
+        {
+          "id": 13,
+          "at": "2026-01-24T10:53:27+01:00",
+          "seen": 4,
+          "fled": 0,
+          "ate": 0,
+          "hid": 0,
+          "elapsed": 10.0
+        },
+        {
+          "id": 14,
+          "at": "2026-01-26T06:57:49+01:00",
+          "seen": 3,
+          "fled": 2,
+          "ate": 0,
+          "hid": 1,
+          "elapsed": 10.0
+        },
+        {
+          "id": 15,
+          "at": "2026-01-28T02:03:16+01:00",
+          "seen": 4,
+          "fled": 2,
+          "ate": 0,
+          "hid": 0,
+          "elapsed": 10.0
+        },
+        {
+          "id": 16,
+          "at": "2026-01-29T15:41:27+01:00",
+          "seen": 3,
+          "fled": 2,
+          "ate": 0,
+          "hid": 0,
+          "elapsed": 7.3
+        },
+        {
+          "id": 17,
+          "at": "2026-01-31T10:14:10+01:00",
+          "seen": 5,
+          "fled": 1,
+          "ate": 0,
+          "hid": 0,
+          "elapsed": 10.0
+        },
+        {
+          "id": 18,
+          "at": "2026-02-02T02:42:32+01:00",
+          "seen": 7,
+          "fled": 3,
+          "ate": 0,
+          "hid": 0,
+          "elapsed": 10.0
+        },
+        {
+          "id": 19,
+          "at": "2026-02-03T18:57:49+01:00",
+          "seen": 7,
+          "fled": 5,
+          "ate": 2,
+          "hid": 1,
+          "elapsed": 10.0
+        },
+        {
+          "id": 20,
+          "at": "2026-02-05T10:14:10+01:00",
+          "seen": 8,
+          "fled": 5,
+          "ate": 0,
+          "hid": 1,
+          "elapsed": 10.0
+        }
+      ]
+    },
+    {
+      "ziarno": 721,
+      "populacja": [
+        4,
+        22
+      ],
+      "narodziny": 84,
+      "zgony": 68,
+      "przyczyny_smierci": {
+        "age": 68,
+        "hunger": 0,
+        "exhaustion": 0
+      },
+      "z_rezerwy": 6,
+      "najwyzsze_pokolenie": 14,
+      "zakonczone_wizyty": 19,
+      "tablica": {
+        "mieszkancy": 85,
+        "ryby_w_zasiegu_kontaktu": 54,
+        "ryby_ze_skutecznym_podejsciem": 31,
+        "skuteczne_podejscia": 56
+      },
+      "reakcje": {
+        "seen": 245,
+        "fled": 72,
+        "ate": 38,
+        "hid": 14
+      },
+      "wizyty": [
+        {
+          "id": 1,
+          "at": "2026-01-03T04:01:05+01:00",
+          "seen": 4,
+          "fled": 0,
+          "ate": 0,
+          "hid": 0,
+          "elapsed": 10.0
+        },
+        {
+          "id": 2,
+          "at": "2026-01-04T21:28:21+01:00",
+          "seen": 4,
+          "fled": 1,
+          "ate": 0,
+          "hid": 0,
+          "elapsed": 10.0
+        },
+        {
+          "id": 3,
+          "at": "2026-01-06T21:08:43+01:00",
+          "seen": 4,
+          "fled": 0,
+          "ate": 2,
+          "hid": 0,
+          "elapsed": 10.1
+        },
+        {
+          "id": 4,
+          "at": "2026-01-08T22:14:10+01:00",
+          "seen": 4,
+          "fled": 0,
+          "ate": 0,
+          "hid": 0,
+          "elapsed": 10.1
+        },
+        {
+          "id": 5,
+          "at": "2026-01-10T16:33:49+01:00",
+          "seen": 3,
+          "fled": 0,
+          "ate": 0,
+          "hid": 0,
+          "elapsed": 9.2
+        },
+        {
+          "id": 6,
+          "at": "2026-01-12T18:51:16+01:00",
+          "seen": 4,
+          "fled": 0,
+          "ate": 1,
+          "hid": 0,
+          "elapsed": 10.1
+        },
+        {
+          "id": 7,
+          "at": "2026-01-14T23:13:05+01:00",
+          "seen": 7,
+          "fled": 3,
+          "ate": 0,
+          "hid": 0,
+          "elapsed": 10.0
+        },
+        {
+          "id": 8,
+          "at": "2026-01-17T00:25:05+01:00",
+          "seen": 9,
+          "fled": 2,
+          "ate": 0,
+          "hid": 1,
+          "elapsed": 10.0
+        },
+        {
+          "id": 9,
+          "at": "2026-01-18T13:56:43+01:00",
+          "seen": 10,
+          "fled": 3,
+          "ate": 5,
+          "hid": 0,
+          "elapsed": 10.0
+        },
+        {
+          "id": 10,
+          "at": "2026-01-20T17:00:00+01:00",
+          "seen": 16,
+          "fled": 9,
+          "ate": 5,
+          "hid": 0,
+          "elapsed": 10.0
+        },
+        {
+          "id": 11,
+          "at": "2026-01-22T21:34:54+01:00",
+          "seen": 21,
+          "fled": 9,
+          "ate": 3,
+          "hid": 4,
+          "elapsed": 10.0
+        },
+        {
+          "id": 12,
+          "at": "2026-01-24T23:39:16+01:00",
+          "seen": 21,
+          "fled": 6,
+          "ate": 2,
+          "hid": 3,
+          "elapsed": 10.0
+        },
+        {
+          "id": 13,
+          "at": "2026-01-26T15:48:00+01:00",
+          "seen": 18,
+          "fled": 6,
+          "ate": 9,
+          "hid": 2,
+          "elapsed": 10.0
+        },
+        {
+          "id": 14,
+          "at": "2026-01-28T07:17:27+01:00",
+          "seen": 20,
+          "fled": 13,
+          "ate": 0,
+          "hid": 3,
+          "elapsed": 10.0
+        },
+        {
+          "id": 15,
+          "at": "2026-01-30T00:18:32+01:00",
+          "seen": 21,
+          "fled": 8,
+          "ate": 0,
+          "hid": 0,
+          "elapsed": 10.0
+        },
+        {
+          "id": 16,
+          "at": "2026-01-31T15:41:27+01:00",
+          "seen": 21,
+          "fled": 7,
+          "ate": 6,
+          "hid": 1,
+          "elapsed": 10.0
+        },
+        {
+          "id": 17,
+          "at": "2026-02-02T12:05:27+01:00",
+          "seen": 19,
+          "fled": 2,
+          "ate": 1,
+          "hid": 0,
+          "elapsed": 10.0
+        },
+        {
+          "id": 18,
+          "at": "2026-02-04T14:16:21+01:00",
+          "seen": 19,
+          "fled": 1,
+          "ate": 4,
+          "hid": 0,
+          "elapsed": 10.0
+        },
+        {
+          "id": 19,
+          "at": "2026-02-06T06:38:10+01:00",
+          "seen": 20,
+          "fled": 2,
+          "ate": 0,
+          "hid": 0,
+          "elapsed": 10.0
+        }
+      ]
+    },
+    {
+      "ziarno": 1729,
+      "populacja": [
+        4,
+        9
+      ],
+      "narodziny": 29,
+      "zgony": 25,
+      "przyczyny_smierci": {
+        "age": 24,
+        "hunger": 1,
+        "exhaustion": 0
+      },
+      "z_rezerwy": 8,
+      "najwyzsze_pokolenie": 10,
+      "zakonczone_wizyty": 19,
+      "tablica": {
+        "mieszkancy": 30,
+        "ryby_w_zasiegu_kontaktu": 13,
+        "ryby_ze_skutecznym_podejsciem": 10,
+        "skuteczne_podejscia": 21
+      },
+      "reakcje": {
+        "seen": 76,
+        "fled": 9,
+        "ate": 8,
+        "hid": 4
+      },
+      "wizyty": [
+        {
+          "id": 1,
+          "at": "2026-01-03T05:39:16+01:00",
+          "seen": 3,
+          "fled": 2,
+          "ate": 0,
+          "hid": 1,
+          "elapsed": 10.0
+        },
+        {
+          "id": 2,
+          "at": "2026-01-05T04:33:49+01:00",
+          "seen": 4,
+          "fled": 2,
+          "ate": 0,
+          "hid": 0,
+          "elapsed": 10.0
+        },
+        {
+          "id": 3,
+          "at": "2026-01-06T19:10:54+01:00",
+          "seen": 3,
+          "fled": 2,
+          "ate": 2,
+          "hid": 1,
+          "elapsed": 10.1
+        },
+        {
+          "id": 4,
+          "at": "2026-01-08T18:38:10+01:00",
+          "seen": 4,
+          "fled": 1,
+          "ate": 0,
+          "hid": 1,
+          "elapsed": 10.1
+        },
+        {
+          "id": 5,
+          "at": "2026-01-11T00:51:16+01:00",
+          "seen": 5,
+          "fled": 1,
+          "ate": 0,
+          "hid": 0,
+          "elapsed": 10.1
+        },
+        {
+          "id": 6,
+          "at": "2026-01-13T01:04:21+01:00",
+          "seen": 4,
+          "fled": 0,
+          "ate": 0,
+          "hid": 0,
+          "elapsed": 10.1
+        },
+        {
+          "id": 7,
+          "at": "2026-01-15T04:53:27+01:00",
+          "seen": 5,
+          "fled": 1,
+          "ate": 0,
+          "hid": 1,
+          "elapsed": 10.0
+        },
+        {
+          "id": 8,
+          "at": "2026-01-16T18:25:05+01:00",
+          "seen": 3,
+          "fled": 0,
+          "ate": 0,
+          "hid": 0,
+          "elapsed": 0.7
+        },
+        {
+          "id": 9,
+          "at": "2026-01-18T03:41:27+01:00",
+          "seen": 5,
+          "fled": 0,
+          "ate": 0,
+          "hid": 0,
+          "elapsed": 10.0
+        },
+        {
+          "id": 10,
+          "at": "2026-01-19T16:53:27+01:00",
+          "seen": 4,
+          "fled": 0,
+          "ate": 1,
+          "hid": 0,
+          "elapsed": 10.0
+        },
+        {
+          "id": 11,
+          "at": "2026-01-21T09:21:49+01:00",
+          "seen": 4,
+          "fled": 0,
+          "ate": 0,
+          "hid": 0,
+          "elapsed": 10.0
+        },
+        {
+          "id": 12,
+          "at": "2026-01-23T15:41:27+01:00",
+          "seen": 3,
+          "fled": 0,
+          "ate": 1,
+          "hid": 0,
+          "elapsed": 10.0
+        },
+        {
+          "id": 13,
+          "at": "2026-01-25T15:15:16+01:00",
+          "seen": 3,
+          "fled": 0,
+          "ate": 1,
+          "hid": 0,
+          "elapsed": 10.0
+        },
+        {
+          "id": 14,
+          "at": "2026-01-27T18:44:43+01:00",
+          "seen": 4,
+          "fled": 0,
+          "ate": 2,
+          "hid": 0,
+          "elapsed": 10.0
+        },
+        {
+          "id": 15,
+          "at": "2026-01-29T12:51:16+01:00",
+          "seen": 3,
+          "fled": 0,
+          "ate": 0,
+          "hid": 0,
+          "elapsed": 10.0
+        },
+        {
+          "id": 16,
+          "at": "2026-01-31T05:58:54+01:00",
+          "seen": 3,
+          "fled": 0,
+          "ate": 0,
+          "hid": 0,
+          "elapsed": 10.0
+        },
+        {
+          "id": 17,
+          "at": "2026-02-02T06:44:43+01:00",
+          "seen": 4,
+          "fled": 0,
+          "ate": 0,
+          "hid": 0,
+          "elapsed": 10.0
+        },
+        {
+          "id": 18,
+          "at": "2026-02-04T03:48:00+01:00",
+          "seen": 6,
+          "fled": 0,
+          "ate": 0,
+          "hid": 0,
+          "elapsed": 10.0
+        },
+        {
+          "id": 19,
+          "at": "2026-02-05T21:41:27+01:00",
+          "seen": 6,
+          "fled": 0,
+          "ate": 1,
+          "hid": 0,
+          "elapsed": 10.0
+        }
+      ]
+    },
+    {
+      "ziarno": 512,
+      "populacja": [
+        4,
+        10
+      ],
+      "narodziny": 36,
+      "zgony": 30,
+      "przyczyny_smierci": {
+        "age": 29,
+        "hunger": 1,
+        "exhaustion": 0
+      },
+      "z_rezerwy": 4,
+      "najwyzsze_pokolenie": 14,
+      "zakonczone_wizyty": 19,
+      "tablica": {
+        "mieszkancy": 37,
+        "ryby_w_zasiegu_kontaktu": 18,
+        "ryby_ze_skutecznym_podejsciem": 11,
+        "skuteczne_podejscia": 16
+      },
+      "reakcje": {
+        "seen": 93,
+        "fled": 24,
+        "ate": 11,
+        "hid": 3
+      },
+      "wizyty": [
+        {
+          "id": 1,
+          "at": "2026-01-03T03:34:54+01:00",
+          "seen": 3,
+          "fled": 2,
+          "ate": 0,
+          "hid": 2,
+          "elapsed": 10.0
+        },
+        {
+          "id": 2,
+          "at": "2026-01-05T02:55:38+01:00",
+          "seen": 3,
+          "fled": 2,
+          "ate": 0,
+          "hid": 0,
+          "elapsed": 10.0
+        },
+        {
+          "id": 3,
+          "at": "2026-01-06T22:40:21+01:00",
+          "seen": 3,
+          "fled": 2,
+          "ate": 0,
+          "hid": 0,
+          "elapsed": 10.1
+        },
+        {
+          "id": 4,
+          "at": "2026-01-09T01:37:05+01:00",
+          "seen": 3,
+          "fled": 2,
+          "ate": 0,
+          "hid": 0,
+          "elapsed": 10.1
+        },
+        {
+          "id": 5,
+          "at": "2026-01-10T16:20:43+01:00",
+          "seen": 4,
+          "fled": 0,
+          "ate": 1,
+          "hid": 0,
+          "elapsed": 10.1
+        },
+        {
+          "id": 6,
+          "at": "2026-01-12T11:13:05+01:00",
+          "seen": 3,
+          "fled": 1,
+          "ate": 0,
+          "hid": 0,
+          "elapsed": 10.1
+        },
+        {
+          "id": 7,
+          "at": "2026-01-14T01:24:00+01:00",
+          "seen": 4,
+          "fled": 2,
+          "ate": 0,
+          "hid": 0,
+          "elapsed": 10.0
+        },
+        {
+          "id": 8,
+          "at": "2026-01-15T17:52:21+01:00",
+          "seen": 3,
+          "fled": 1,
+          "ate": 2,
+          "hid": 0,
+          "elapsed": 10.0
+        },
+        {
+          "id": 9,
+          "at": "2026-01-17T19:37:05+01:00",
+          "seen": 4,
+          "fled": 2,
+          "ate": 1,
+          "hid": 0,
+          "elapsed": 10.0
+        },
+        {
+          "id": 10,
+          "at": "2026-01-19T08:55:38+01:00",
+          "seen": 4,
+          "fled": 0,
+          "ate": 0,
+          "hid": 0,
+          "elapsed": 10.0
+        },
+        {
+          "id": 11,
+          "at": "2026-01-21T02:29:27+01:00",
+          "seen": 6,
+          "fled": 0,
+          "ate": 0,
+          "hid": 0,
+          "elapsed": 10.0
+        },
+        {
+          "id": 12,
+          "at": "2026-01-22T19:30:32+01:00",
+          "seen": 6,
+          "fled": 4,
+          "ate": 2,
+          "hid": 1,
+          "elapsed": 10.0
+        },
+        {
+          "id": 13,
+          "at": "2026-01-24T23:39:16+01:00",
+          "seen": 6,
+          "fled": 2,
+          "ate": 0,
+          "hid": 0,
+          "elapsed": 10.0
+        },
+        {
+          "id": 14,
+          "at": "2026-01-27T02:49:05+01:00",
+          "seen": 7,
+          "fled": 2,
+          "ate": 0,
+          "hid": 0,
+          "elapsed": 10.0
+        },
+        {
+          "id": 15,
+          "at": "2026-01-28T22:46:54+01:00",
+          "seen": 8,
+          "fled": 0,
+          "ate": 0,
+          "hid": 0,
+          "elapsed": 10.0
+        },
+        {
+          "id": 16,
+          "at": "2026-01-30T17:19:38+01:00",
+          "seen": 6,
+          "fled": 0,
+          "ate": 1,
+          "hid": 0,
+          "elapsed": 10.0
+        },
+        {
+          "id": 17,
+          "at": "2026-02-01T19:43:38+01:00",
+          "seen": 7,
+          "fled": 0,
+          "ate": 1,
+          "hid": 0,
+          "elapsed": 10.0
+        },
+        {
+          "id": 18,
+          "at": "2026-02-03T22:14:10+01:00",
+          "seen": 6,
+          "fled": 1,
+          "ate": 1,
+          "hid": 0,
+          "elapsed": 10.0
+        },
+        {
+          "id": 19,
+          "at": "2026-02-05T12:57:49+01:00",
+          "seen": 7,
+          "fled": 1,
+          "ate": 2,
+          "hid": 0,
+          "elapsed": 10.0
+        }
+      ]
+    },
+    {
+      "ziarno": 54027,
+      "populacja": [
+        4,
+        22
+      ],
+      "narodziny": 85,
+      "zgony": 68,
+      "przyczyny_smierci": {
+        "age": 67,
+        "hunger": 1,
+        "exhaustion": 0
+      },
+      "z_rezerwy": 7,
+      "najwyzsze_pokolenie": 13,
+      "zakonczone_wizyty": 19,
+      "tablica": {
+        "mieszkancy": 86,
+        "ryby_w_zasiegu_kontaktu": 35,
+        "ryby_ze_skutecznym_podejsciem": 11,
+        "skuteczne_podejscia": 25
+      },
+      "reakcje": {
+        "seen": 246,
+        "fled": 34,
+        "ate": 33,
+        "hid": 3
+      },
+      "wizyty": [
+        {
+          "id": 1,
+          "at": "2026-01-03T05:13:05+01:00",
+          "seen": 3,
+          "fled": 2,
+          "ate": 0,
+          "hid": 0,
+          "elapsed": 10.0
+        },
+        {
+          "id": 2,
+          "at": "2026-01-05T05:52:21+01:00",
+          "seen": 3,
+          "fled": 1,
+          "ate": 0,
+          "hid": 1,
+          "elapsed": 10.0
+        },
+        {
+          "id": 3,
+          "at": "2026-01-07T09:21:49+01:00",
+          "seen": 4,
+          "fled": 4,
+          "ate": 0,
+          "hid": 0,
+          "elapsed": 10.1
+        },
+        {
+          "id": 4,
+          "at": "2026-01-08T23:58:54+01:00",
+          "seen": 5,
+          "fled": 1,
+          "ate": 1,
+          "hid": 0,
+          "elapsed": 10.1
+        },
+        {
+          "id": 5,
+          "at": "2026-01-11T00:12:00+01:00",
+          "seen": 5,
+          "fled": 2,
+          "ate": 0,
+          "hid": 0,
+          "elapsed": 10.1
+        },
+        {
+          "id": 6,
+          "at": "2026-01-12T15:34:54+01:00",
+          "seen": 5,
+          "fled": 2,
+          "ate": 2,
+          "hid": 0,
+          "elapsed": 10.1
+        },
+        {
+          "id": 7,
+          "at": "2026-01-14T14:16:21+01:00",
+          "seen": 8,
+          "fled": 3,
+          "ate": 4,
+          "hid": 0,
+          "elapsed": 10.0
+        },
+        {
+          "id": 8,
+          "at": "2026-01-16T20:29:27+01:00",
+          "seen": 10,
+          "fled": 3,
+          "ate": 5,
+          "hid": 0,
+          "elapsed": 10.0
+        },
+        {
+          "id": 9,
+          "at": "2026-01-18T15:08:43+01:00",
+          "seen": 10,
+          "fled": 5,
+          "ate": 5,
+          "hid": 0,
+          "elapsed": 10.0
+        },
+        {
+          "id": 10,
+          "at": "2026-01-20T14:55:38+01:00",
+          "seen": 13,
+          "fled": 1,
+          "ate": 2,
+          "hid": 0,
+          "elapsed": 10.0
+        },
+        {
+          "id": 11,
+          "at": "2026-01-22T17:45:49+01:00",
+          "seen": 19,
+          "fled": 1,
+          "ate": 8,
+          "hid": 0,
+          "elapsed": 10.0
+        },
+        {
+          "id": 12,
+          "at": "2026-01-24T13:10:54+01:00",
+          "seen": 20,
+          "fled": 2,
+          "ate": 1,
+          "hid": 1,
+          "elapsed": 10.0
+        },
+        {
+          "id": 13,
+          "at": "2026-01-26T08:55:38+01:00",
+          "seen": 20,
+          "fled": 0,
+          "ate": 0,
+          "hid": 0,
+          "elapsed": 10.0
+        },
+        {
+          "id": 14,
+          "at": "2026-01-28T11:13:05+01:00",
+          "seen": 20,
+          "fled": 4,
+          "ate": 2,
+          "hid": 1,
+          "elapsed": 10.0
+        },
+        {
+          "id": 15,
+          "at": "2026-01-30T15:28:21+01:00",
+          "seen": 21,
+          "fled": 2,
+          "ate": 3,
+          "hid": 0,
+          "elapsed": 10.0
+        },
+        {
+          "id": 16,
+          "at": "2026-02-01T11:19:38+01:00",
+          "seen": 19,
+          "fled": 1,
+          "ate": 0,
+          "hid": 0,
+          "elapsed": 10.0
+        },
+        {
+          "id": 17,
+          "at": "2026-02-03T02:09:49+01:00",
+          "seen": 20,
+          "fled": 0,
+          "ate": 0,
+          "hid": 0,
+          "elapsed": 8.1
+        },
+        {
+          "id": 18,
+          "at": "2026-02-05T05:52:21+01:00",
+          "seen": 20,
+          "fled": 0,
+          "ate": 0,
+          "hid": 0,
+          "elapsed": 10.0
+        },
+        {
+          "id": 19,
+          "at": "2026-02-07T01:56:43+01:00",
+          "seen": 21,
+          "fled": 0,
+          "ate": 0,
+          "hid": 0,
+          "elapsed": 10.0
+        }
+      ]
+    },
+    {
+      "ziarno": 12711,
+      "populacja": [
+        4,
+        22
+      ],
+      "narodziny": 57,
+      "zgony": 40,
+      "przyczyny_smierci": {
+        "age": 40,
+        "hunger": 0,
+        "exhaustion": 0
+      },
+      "z_rezerwy": 6,
+      "najwyzsze_pokolenie": 14,
+      "zakonczone_wizyty": 19,
+      "tablica": {
+        "mieszkancy": 58,
+        "ryby_w_zasiegu_kontaktu": 28,
+        "ryby_ze_skutecznym_podejsciem": 8,
+        "skuteczne_podejscia": 13
+      },
+      "reakcje": {
+        "seen": 145,
+        "fled": 76,
+        "ate": 23,
+        "hid": 14
+      },
+      "wizyty": [
+        {
+          "id": 1,
+          "at": "2026-01-03T05:13:05+01:00",
+          "seen": 3,
+          "fled": 1,
+          "ate": 0,
+          "hid": 0,
+          "elapsed": 10.0
+        },
+        {
+          "id": 2,
+          "at": "2026-01-05T10:46:54+01:00",
+          "seen": 4,
+          "fled": 2,
+          "ate": 0,
+          "hid": 2,
+          "elapsed": 10.1
+        },
+        {
+          "id": 3,
+          "at": "2026-01-07T11:45:49+01:00",
+          "seen": 3,
+          "fled": 2,
+          "ate": 0,
+          "hid": 1,
+          "elapsed": 10.1
+        },
+        {
+          "id": 4,
+          "at": "2026-01-09T07:24:00+01:00",
+          "seen": 3,
+          "fled": 2,
+          "ate": 0,
+          "hid": 0,
+          "elapsed": 10.1
+        },
+        {
+          "id": 5,
+          "at": "2026-01-10T23:19:38+01:00",
+          "seen": 4,
+          "fled": 3,
+          "ate": 0,
+          "hid": 0,
+          "elapsed": 10.1
+        },
+        {
+          "id": 6,
+          "at": "2026-01-12T18:25:05+01:00",
+          "seen": 4,
+          "fled": 4,
+          "ate": 1,
+          "hid": 2,
+          "elapsed": 10.1
+        },
+        {
+          "id": 7,
+          "at": "2026-01-14T18:57:49+01:00",
+          "seen": 4,
+          "fled": 2,
+          "ate": 1,
+          "hid": 0,
+          "elapsed": 10.0
+        },
+        {
+          "id": 8,
+          "at": "2026-01-16T09:28:21+01:00",
+          "seen": 4,
+          "fled": 2,
+          "ate": 0,
+          "hid": 1,
+          "elapsed": 10.0
+        },
+        {
+          "id": 9,
+          "at": "2026-01-17T23:26:10+01:00",
+          "seen": 3,
+          "fled": 2,
+          "ate": 0,
+          "hid": 1,
+          "elapsed": 10.0
+        },
+        {
+          "id": 10,
+          "at": "2026-01-19T13:10:54+01:00",
+          "seen": 4,
+          "fled": 4,
+          "ate": 0,
+          "hid": 1,
+          "elapsed": 10.0
+        },
+        {
+          "id": 11,
+          "at": "2026-01-21T11:58:54+01:00",
+          "seen": 5,
+          "fled": 4,
+          "ate": 0,
+          "hid": 0,
+          "elapsed": 10.0
+        },
+        {
+          "id": 12,
+          "at": "2026-01-23T07:17:27+01:00",
+          "seen": 5,
+          "fled": 5,
+          "ate": 0,
+          "hid": 1,
+          "elapsed": 10.0
+        },
+        {
+          "id": 13,
+          "at": "2026-01-24T21:48:00+01:00",
+          "seen": 5,
+          "fled": 4,
+          "ate": 2,
+          "hid": 0,
+          "elapsed": 10.0
+        },
+        {
+          "id": 14,
+          "at": "2026-01-26T23:19:38+01:00",
+          "seen": 7,
+          "fled": 7,
+          "ate": 0,
+          "hid": 1,
+          "elapsed": 10.0
+        },
+        {
+          "id": 15,
+          "at": "2026-01-29T05:39:16+01:00",
+          "seen": 11,
+          "fled": 4,
+          "ate": 0,
+          "hid": 0,
+          "elapsed": 10.0
+        },
+        {
+          "id": 16,
+          "at": "2026-01-31T11:19:38+01:00",
+          "seen": 14,
+          "fled": 6,
+          "ate": 3,
+          "hid": 0,
+          "elapsed": 10.0
+        },
+        {
+          "id": 17,
+          "at": "2026-02-02T16:20:43+01:00",
+          "seen": 21,
+          "fled": 10,
+          "ate": 10,
+          "hid": 1,
+          "elapsed": 10.0
+        },
+        {
+          "id": 18,
+          "at": "2026-02-04T08:36:00+01:00",
+          "seen": 20,
+          "fled": 7,
+          "ate": 0,
+          "hid": 3,
+          "elapsed": 10.0
+        },
+        {
+          "id": 19,
+          "at": "2026-02-06T13:04:21+01:00",
+          "seen": 21,
+          "fled": 5,
+          "ate": 6,
+          "hid": 0,
+          "elapsed": 10.0
+        }
+      ]
+    }
+  ]
+}

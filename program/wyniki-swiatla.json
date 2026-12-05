@@ -1,0 +1,54 @@
+{
+  "ziarna": [
+    334,
+    721,
+    1729,
+    512,
+    54027,
+    12711
+  ],
+  "cel": [
+    183,
+    260
+  ],
+  "limit_s": 4.5,
+  "procedura": "Trzy syte ryby rezydentne, dwa lustrzane punkty startowe, trzy orientacje. Każda próba zaczyna się 71 jednostek od tablicy. Warunki porównujemy na kopiach tych samych sieci. Mierzymy rzeczywiste wejście w promień 24 jednostek również przy zgaszonej tablicy. Wygaszanie po trzech fizycznych wejściach. Odzyskanie zainteresowania po upływie 72 godzin modelu bez dalszych kontaktów. Próby powtórzone na tej samej rybie są powiązane.",
+  "podsumowanie": {
+    "ciemna": {
+      "proby": 108,
+      "doplynely": 31,
+      "srednia_min_odleglosc": 53.24,
+      "nowosc_na_starcie": 1.0
+    },
+    "nowa": {
+      "proby": 108,
+      "doplynely": 108,
+      "srednia_min_odleglosc": 22.06,
+      "nowosc_na_starcie": 1.0
+    },
+    "po_3_wizytach": {
+      "proby": 108,
+      "doplynely": 31,
+      "srednia_min_odleglosc": 53.24,
+      "nowosc_na_starcie": 0.059
+    },
+    "po_przerwie": {
+      "proby": 108,
+      "doplynely": 108,
+      "srednia_min_odleglosc": 22.19,
+      "nowosc_na_starcie": 0.928
+    }
+  },
+  "wybor_ruchu_przy_stalych_bodzcach": {
+    "spokoj": {
+      "swiatlo": 18
+    },
+    "pokarm": {
+      "pokarm": 18
+    },
+    "rekin": {
+      "ucieczka": 18
+    }
+  },
+  "proba_bodzcow": "Osobno mierzymy decyzję po 15 ocenach sieci bez ruchu. Pokarm podajemy głodnej rybie, rekina pokazujemy sytej rybie blisko nowej tablicy."
+}
