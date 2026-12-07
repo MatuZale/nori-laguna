@@ -45,6 +45,7 @@ let nightLagoon;
 let ambientLagoon;
 let castleWalls;
 let landscape;
+let asciiArt;
 let lighting;
 let artwork;
 let state;
@@ -96,7 +97,9 @@ const fishName = fish => fish.name ? fish.name + " · #" + fish.id : "#" + fish.
 const nodeLabels = { "-6": "Ucieczka", "-5": "Zagrożenie", "-4": "Głód", "-3": "Pokarm", "-2": "Głód × pokarm", "-1": "Sąsiedzi",
   "0": "Eksploracja", "1": "Żerowanie", "2": "Ławica" };
 const weatherNodes = { "-5": "Wzburzenie wody", "-6": "Zejście głębiej", "-7": "Dostęp do zamku", "-8": "Kryjówka",
-  "-9": "Ciekawość", "-10": "Stadność", "-11": "Śmiałość", "-12": "Wysiłek ruchu", "-13": "Zwrotność ciała" };
+  "-9": "Ciekawość", "-10": "Stadność", "-11": "Śmiałość", "-12": "Wysiłek ruchu",
+  "-13": "Zwrotność ciała", "-14": "Bliskość Matuzale", "-15": "Odpoczynek", "-16": "Zryw", "-17": "Obserwacja",
+  "-18": "Potrzeba odpoczynku", "-19": "Pobudzenie po posiłku", "-20": "Zainteresowanie", "-21": "Spłoszenie" };
 const neuronName = id => (state?.weather && weatherNodes[id]) || nodeLabels[id] || "Neuron " + id;
 const deathCause = cause => state?.weather && cause === "exhaustion" ? "wyczerpanie we wzburzonej wodzie" : deathCauses[cause];
 const shortTime = iso => {
@@ -173,6 +176,20 @@ Promise.all([request("/laguna.json"), currents.decode(), lagoon.decode(), beams.
     ambientLagoon = lighting.background(lagoon);
   }
   landscape = data;
+  const rows = data.ascii_fish?.pixels;
+  if (rows?.length) {
+    asciiArt = document.createElement("canvas");
+    asciiArt.width = rows[0].length;
+    asciiArt.height = rows.length;
+    const ink = asciiArt.getContext("2d");
+    for (const [y, row] of rows.entries()) {
+      for (let x = 0; x < row.length; x++) {
+        if (row[x] === "0") continue;
+        ink.fillStyle = row[x] === "2" ? "#ffe8a1" : "#a0f6dc";
+        ink.fillRect(x, y, 1, 1);
+      }
+    }
+  }
 }).catch(() => {
   message("Nie udało się wczytać grafiki laguny.", true);
 });
@@ -244,20 +261,16 @@ function updateDeaths() {
 }
 
 function updateVisit() {
-  field(".visit-status").hidden = Boolean(state.weather);
-  if (state.weather) {
-    invite.hidden = true;
-    return;
-  }
   const active = state.visitor.active;
   const summary = active || state.visitor.last;
   field(".visit-status").dataset.active = String(Boolean(active));
   setText(field("#visit-label"), active ? "Matuzale w akwarium" : "Matuzale poza akwarium");
-  setText(field("#visit-reactions"), summary
-    ? (active ? "Wizyta " : "Poprzednia wizyta ") + summary.id + " · zauważyły " + summary.seen
-      + " · uciekały " + summary.fled + " · jadły " + summary.ate
-    : "");
-  invite.hidden = state.mode !== "demo";
+  const label = summary ? (active ? "Wizyta " : "Poprzednia wizyta ") + summary.id : "";
+  const reactions = !summary ? "" : " · zauważyły " + summary.seen + (state.weather
+    ? " · schodziły głębiej " + summary.fled + " · kierowały się do zamku " + summary.hid
+    : " · uciekały " + summary.fled + " · jadły " + summary.ate);
+  setText(field("#visit-reactions"), label + reactions);
+  invite.hidden = !state.weather && state.mode !== "demo";
   invite.disabled = inviting || Boolean(active);
 }
 
@@ -355,6 +368,14 @@ function updateSelectedStatus() {
   if (!selectedRecord) return;
   const status = field("#live-fish");
   const fish = state?.fish.find(item => item.id === selected);
+  const familiarity = field("#shark-observation");
+  if (familiarity) {
+    familiarity.hidden = !fish?.shark_visits_seen;
+    if (!familiarity.hidden) {
+      setText(familiarity, "Zauważone wizyty Matuzale " + fish.shark_visits_seen
+        + " · oswojenie " + percent(fish.shark_familiarity));
+    }
+  }
   const sign = field("#sign-observation");
   if (sign) {
     sign.hidden = fish?.sign_visits == null;
@@ -367,6 +388,7 @@ function updateSelectedStatus() {
     + " · energia " + percent(fish.energy) + " · posiłki " + fish.meals
     + " · zużyto " + energySpent(fish.spent) + " pkt"
     + (fish.effort == null ? "" : " · wysiłek " + percent(fish.effort) + " · zwrotność " + percent(fish.agility))
+    + (fish.fatigue == null ? "" : " · zmęczenie " + percent(fish.fatigue))
     + (fish.fear > 0.07 ? " · alarm " + percent(fish.fear) : "")
     + " · neurony " + fish.neurons + " · połączenia " + fish.links
     + " · zmienione za życia " + fish.learned : "");
@@ -439,6 +461,9 @@ function showFish(record) {
   activity.id = "live-fish";
   const sign = element("p", "", "muted");
   sign.id = "sign-observation";
+  const familiarity = element("p", "", "muted");
+  familiarity.id = "shark-observation";
+  familiarity.hidden = true;
   const rows = Object.entries(record.mutations).map(([name, changes]) => {
     if (name === "synapse") {
       if (changes.length === 4) {
@@ -452,12 +477,16 @@ function showFish(record) {
         return "Nowy " + neuronName(changes.node).toLowerCase() + " między „" + neuronName(changes.from)
           + "” i „" + neuronName(changes.to) + "”";
       }
+      if (changes.kind === "rewire") {
+        return "Przepięto wejście „" + neuronName(changes.to) + "” z „" + neuronName(changes.old_from)
+          + "” na „" + neuronName(changes.from) + "”";
+      }
       return "Nowe połączenie " + neuronName(changes.from) + " → " + neuronName(changes.to);
     }
     return names[name] + " " + formatTrait(name, changes[0]) + " → " + formatTrait(name, changes[1]);
   });
   const info = field("#fish-info");
-  info.replaceChildren(title, element("p", parents, "muted"), traits, activity, sign);
+  info.replaceChildren(title, element("p", parents, "muted"), traits, activity, sign, familiarity);
   if (record.death) {
     info.append(element("p", "Zgon · " + deathCause(record.death.cause) + " · " + shortTime(record.death.at)
       + " · posiłki " + record.death.meals + " · zużyto " + energySpent(record.death.spent) + " pkt", "muted"));
@@ -522,15 +551,17 @@ function updateMotions(fish, seconds, now = performance.now()) {
     const steering = Math.atan2(Math.sin(turn), Math.cos(turn)) / Math.max(.15, delta * .003);
     const rawBank = Math.max(-1, Math.min(1, steering));
     const art = item.traits.body_depth === undefined ? null : old?.art ?? new LagoonFish(item.traits);
-    const speed = Math.min(105, item.speed ?? 48);
+    const speed = Math.min(120, item.speed ?? 48);
+    const cadence = { perched: .3, settling: .60, drift: .50, watch: .61 }[item.locomotion] ?? 1;
     const bank = art && old && continuous ? .34 * old.bank + .66 * rawBank : rawBank;
     const acceleration = old && continuous ? Math.max(0, (speed - old.to.speed) / (delta * .095)) : 0;
-    const burst = Math.min(1, Math.max(acceleration, continuous && old ? old.burst * Math.exp(-delta / 300) : 0));
-    const frequency = art ? (3.4 + speed * .065 + burst * 2.4) * (1.12 - .24 * item.traits.tail)
+    const burst = Math.min(1, Math.max(acceleration, item.locomotion === "dart" ? .72 : 0,
+      continuous && old ? old.burst * Math.exp(-delta / 300) : 0));
+    const frequency = art ? cadence * (3.4 + speed * .065 + burst * 2.4) * (1.12 - .24 * item.traits.tail)
       : 2.2 + .066 * speed + Math.abs(bank) * 1.9;
     const fromTime = old && continuous && !reducedMotion.matches ? motionTime(old, now) : seconds;
     motions.set(item.id, { from, to: item, start: now, duration: interpolationMs, phase, frequency,
-      bank, burst, art, fromTime, toTime: seconds });
+      bank, burst, cadence, art, fromTime, toTime: seconds });
   }
 }
 
@@ -815,7 +846,23 @@ function drawSign(sign, board) {
   }
 }
 
-function drawFishPortrait(art, pose, nori) {
+function drawAsciiFish(ctx, pose) {
+  const side = Math.cos(pose.heading);
+  const growth = .54 + .46 * Math.min(1, pose.age / 32);
+  const zoom = (pose.scale / .60) * growth;
+  const { width: w, height: h } = asciiArt;
+  const stroke = Math.sin(pose.phase) * 1.7 * Math.min(1, pose.stroke);
+  ctx.save();
+  ctx.translate(pose.x, pose.y);
+  ctx.rotate((side < 0 ? -1 : 1) * Math.sin(pose.heading) * .419);
+  ctx.scale((side < 0 ? 1 : -1) * zoom * (.44 + .56 * Math.abs(side)), zoom);
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(asciiArt, 0, 0, w - 5, h, -w / 2, -h / 2, w - 5, h);
+  ctx.drawImage(asciiArt, w - 5, 0, 5, h, w / 2 - 5, -h / 2 + stroke, 5, h);
+  ctx.restore();
+}
+
+function drawFishPortrait(art, pose, nori, ascii) {
   const x = portrait.width / 2, y = portrait.height * .53, zoom = 3.85;
   const ratio = zoom / pose.scale;
   portraitContext.clearRect(0, 0, portrait.width, portrait.height);
@@ -826,9 +873,11 @@ function drawFishPortrait(art, pose, nori) {
     LagoonFish.oval(portraitContext, px, py, zoom * 2.2, zoom * 1.87, "#dfa75d");
     LagoonFish.oval(portraitContext, px - zoom * .44, py - zoom * .79, zoom, zoom * .54, "#ffda8b");
   }
-  art.draw(portraitContext, { ...pose, x, y, scale: zoom, crumb: pose.crumb && {
+  const closeup = { ...pose, x, y, scale: zoom, crumb: pose.crumb && {
     x: x + (pose.crumb.x - pose.x) * ratio, y: y + (pose.crumb.y - pose.y) * ratio,
-  } });
+  } };
+  if (ascii) drawAsciiFish(portraitContext, closeup);
+  else art.draw(portraitContext, closeup);
 }
 
 function drawDetailedFish(motion, position, now, nori) {
@@ -849,8 +898,10 @@ function drawDetailedFish(motion, position, now, nori) {
   } : null;
   const pose = { ...position, scale, age: fish.age, phase: still ? 0 : finPhase(motion, now),
     bank: still ? 0 : motion.bank, effort: fish.effort, timeSinceMeal, crumb,
-    stroke: still ? 0 : .72 + .84 * motion.burst + .38 * Math.abs(motion.bank) };
-  motion.art.draw(context, pose);
+    stroke: still ? 0 : motion.cadence * (.72 + .84 * motion.burst + .38 * Math.abs(motion.bank)) };
+  const ascii = asciiArt && state.ascii_fish === fish.id;
+  if (ascii) drawAsciiFish(context, pose);
+  else motion.art.draw(context, pose);
   const radius = scale * motion.art.stretch * (22 + motion.art.tailLength) * (.54 + .46 * Math.min(1, fish.age / 32));
   positions.set(fish.id, { x: pose.x, y: pose.y, radius });
   if (fish.id === selected && !displayOnly) {
@@ -865,7 +916,7 @@ function drawDetailedFish(motion, position, now, nori) {
       context.lineTo(x - sign * 2.5, pose.y + 3.5);
     }
     context.stroke();
-    drawFishPortrait(motion.art, pose, nori);
+    drawFishPortrait(motion.art, pose, nori, ascii);
   }
 }
 
@@ -910,6 +961,9 @@ function drawFrame(now) {
   const night = nori && boardNight && !lighting;
   if (nori) drawHabitat(seconds, night);
   else context.drawImage(water, 0, 0);
+  if (nori && lighting && !reducedMotion.matches) {
+    lighting.plankton(context, hour, seconds, state.weather?.surface ?? 0);
+  }
   if (state) {
     const drawBoard = nori && landscape?.sign && state.billboard && signSheet.complete && signSheet.naturalWidth;
     if (drawBoard && (!lighting || !boardNight)) {
@@ -1057,7 +1111,9 @@ async function poll() {
         + " i najwyższe żywe pokolenie G" + state.billboard.generation + ".";
       if (tank.getAttribute("aria-label") !== text) tank.setAttribute("aria-label", text);
     }
-    updateMotions(state.fish.filter(fish => fish.visible), state.motion ?? performance.now() / 1000);
+    const visible = state.fish.filter(fish => fish.visible);
+    if (state.shark) visible.push(state.shark);
+    updateMotions(visible, state.motion ?? performance.now() / 1000);
     if (!displayOnly) updatePanel();
     save.disabled = saving;
     feed.disabled = feeding;

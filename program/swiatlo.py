@@ -175,9 +175,43 @@ class LagoonLight:
                                           Image.Transform.AFFINE, (1, -lean, -offset, 0, 1, 0),
                                           Image.Resampling.BILINEAR)
         mask = beam.getchannel("A")
-        if strength < 1:
-            mask = mask.point([round(i * strength) for i in range(256)])
+        strength *= 1.55 if lunar else 1.0
+        if strength != 1:
+            mask = mask.point([min(255, round(i * strength)) for i in range(256)])
         return beam, (round(x) - BEAM_WIDTH // 2 - offset, self.waterline + 1), mask
+
+    @lru_cache(maxsize=12)
+    def moon_glow(self, slot, cloud_band):
+        import numpy as np
+
+        x, _, strength = self.orbital(slot / SKY_STEPS_PER_HOUR, self.moon_hours)
+        if not strength:
+            return None
+        top = self.fish_top
+        y, columns = np.mgrid[top:320, :self.width]
+        depth = (y - top) / (320 - top)
+        center = x + (self.width / 2 - x) * .54 * depth
+        across = np.exp(-.5 * ((columns - center) / (43 + 54 * depth)) ** 2)
+        fade = (1 - depth) ** 1.15 * np.clip((y - top) / 17, 0, 1)
+        opacity = np.rint(102 * strength * (1 - .6 * cloud_band / 10) * fade * across).astype(np.uint8)
+        glow = Image.new("RGB", (self.width, 320 - top), (82, 153, 215))
+        return glow, (0, top), Image.fromarray(opacity)
+
+    def plankton(self, draw, hour, seconds, surface):
+        night = smooth((self.orbital(hour, self.moon_hours)[2] - self.orbital(hour, self.sun_hours)[2]) * 1.4)
+        age = (seconds + 6) % 38
+        glow = night * smooth(age / 3.2) * smooth((13 - age) / 4.0)
+        if not glow:
+            return
+        for i in range(84):
+            phase = seconds * (.47 + .06 * (i % 5)) + i * 2.4
+            drift = seconds * (1.3 + .24 * (i % 4) + 1.1 * surface)
+            x = round((37 + i * 83 + i * i * 23 + drift + sin(phase * .49) * 5) % self.width)
+            y = round(43 + (i * 43 + i * i * 13) % 154 + sin(phase * .67) * 3)
+            brightness = glow * (.30 + .70 * (.5 + .5 * sin(phase)) ** 2)
+            if brightness > .44:
+                draw.point([(x - 1, y), (x + 1, y), (x, y + 1)], fill=(12, 118, 251, round(88 * brightness)))
+            draw.point((x, y), fill=(70, 196, 255, round(247 * brightness)))
 
     def sand_caustics(self, draw, x, seconds, strength):
         for i in range(8):
@@ -215,6 +249,10 @@ class LagoonLight:
         slot = int((hour % 24) * SKY_STEPS_PER_HOUR)
         lut, sky_band, horizon = self.plate(slot)
         frame = frame.point(lut)
+        cloud = weather["cloud"] if weather else 0
+        glow = self.moon_glow(slot, round(10 * cloud))
+        if glow:
+            frame.paste(*glow)
         for is_moon in (True, False):
             shaft = self.shaft(slot, is_moon)
             if shaft:
@@ -222,7 +260,6 @@ class LagoonLight:
         sky = Image.new("RGB", (self.width, self.fish_top), horizon)
         sky.paste(sky_band, (0, 0))
         draw = ImageDraw.Draw(sky, "RGBA")
-        cloud = weather["cloud"] if weather else 0
         if cloud:
             ImageDraw.Draw(frame, "RGBA").rectangle((0, 0, *frame.size), fill=(19, 38, 57, round(65 * cloud)))
             draw.rectangle((0, 0, *sky.size), fill=(74, 91, 109, round(201 * cloud)))
@@ -234,8 +271,10 @@ class LagoonLight:
             density = 185 if weather["phase"] == "fog" else 95
             for row in range(self.waterline):
                 draw.line((0, row, self.width, row), fill=(202, 212, 214, round(density * row / self.waterline)))
-        if weather and weather["thunder"] and abs(seconds % 12.7 - 7.1) < .15:
-            draw.rectangle((0, 0, *sky.size), fill=(219, 232, 250, 51))
+        if weather and weather["thunder"]:
+            flash = smooth(1 - abs(seconds % 12.7 - 7.1) / .32)
+            if flash:
+                draw.rectangle((0, 0, *sky.size), fill=(219, 232, 250, round(33 * flash)))
         x, y, sunlight = self.orbital(hour, self.sun_hours)
         mx, my, moonlight = self.orbital(hour, self.moon_hours)
         sunlight *= 1 - cloud * .78

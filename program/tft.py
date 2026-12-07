@@ -21,7 +21,6 @@ FULL = (0, 0, LCD_WIDTH, LCD_HEIGHT)
 WINDOW_BYTES = 22
 ART = Path(__file__).resolve().parent / "web"
 DEFAULT_TILE = (16, 8)
-NIGHT_PWM, DAY_PWM = 48, 150
 NIGHT_TONES = [[round(value * (scale + glow * extra))
                 for scale, extra in ((.30, .10), (.37, .073), (.44, .029)) for value in range(256)]
                for glow in range(5)]
@@ -112,6 +111,7 @@ class Scene:
         self.castle_front = None
         self.sign = None
         self.light = None
+        self.ascii_sprite = None
         if (art / "laguna.json").is_file():
             # The original walls occlude a fish taking shelter. Keep the arch open.
             bounds = (174, 207, 330, 303)
@@ -125,6 +125,10 @@ class Scene:
             self.castle_front.putalpha(Image.fromarray(solid).convert("L"))
             self.castle_front = (self.castle_front, moonlit(self.castle_front))
             detail = json.loads((art / "laguna.json").read_text(encoding="utf-8"))
+            if rows := detail.get("ascii_fish", {}).get("pixels"):
+                self.ascii_sprite = Image.new("RGBA", (len(rows[0]), len(rows)))
+                self.ascii_sprite.putdata([{"0": (0, 0, 0, 0), "1": (160, 246, 220, 255), "2": (255, 232, 161, 255)}[pixel]
+                                           for row in rows for pixel in row])
             if "light" in detail:
                 self.light = LagoonLight(detail["light"], LCD_WIDTH, art / "laguna-promienie.png")
                 self.background = self.light.background(self.background)
@@ -202,7 +206,7 @@ class Scene:
         depth, fin, tail, pattern = (traits[key] for key in ("body_depth", "fin_span", "tail", "pattern"))
         row = (int(depth > .36) + int(depth > .685)) * 16 + int(fin > .54) * 8 + int(tail > .545) * 4
         row += int(pattern >= .28) + int(pattern >= .54) + int(pattern >= .77)
-        _, burst, elapsed = self.detail_motion[identifier]
+        _, burst, elapsed, _ = self.detail_motion[identifier]
         column = int(stroke * 1.5) % 6 + (6 if burst > .35 or abs(bank) > .62 else 0)
         if .025 < elapsed < .48:
             column = 14 if elapsed < .26 else 15
@@ -231,11 +235,33 @@ class Scene:
             top = max(top, self.light.fish_top - bounds[1])
         frame.paste(sprite, (x - sprite.width // 2, top), sprite)
 
-    def _draw_fish(self, frame, draw, fish, stroke, speed, bank, night):
+    def _draw_ascii(self, frame, x, y, heading, growth, stroke, cadence):
+        tile = self.ascii_sprite
+        width, height = tile.size
+        sprite = Image.new("RGBA", (width, height + 4))
+        sprite.paste(tile.crop((0, 0, width - 5, height)), (0, 2))
+        tail_y = 2 + round(1.7 * cadence * sin(stroke * pi / 2))
+        sprite.paste(tile.crop((width - 5, 0, width, height)), (width - 5, tail_y))
+        side = cos(heading)
+        size = (max(12, round(width * growth * (.44 + .56 * abs(side)))), round(sprite.height * growth))
+        sprite = sprite.resize(size, Image.Resampling.BILINEAR)
+        if side > 0:
+            sprite = sprite.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+        pitch = (1 if side < 0 else -1) * 24 * sin(heading)
+        sprite = sprite.rotate(pitch, Image.Resampling.BILINEAR, expand=True)
+        top = y - sprite.height // 2
+        if self.light:
+            top = max(top, self.light.fish_top)
+        frame.paste(sprite, (x - sprite.width // 2, top), sprite)
+
+    def _draw_fish(self, frame, draw, fish, stroke, speed, bank, night, ascii_fish):
         identifier, name, x, y, heading, age, traits = fish
         right = cos(heading) >= 0
         growth = 0.54 + 0.46 * min(1.0, age / 32)
         x, y = world_x(x), world_y(y)
+        if identifier == ascii_fish and self.ascii_sprite is not None:
+            self._draw_ascii(frame, x, y, heading, growth, stroke, self.detail_motion[identifier][3])
+            return
         if "body_depth" in traits:
             self._draw_trait_fish(frame, fish, stroke, bank, growth, x, y)
             return
@@ -292,9 +318,14 @@ class Scene:
             face = self.sign.face(counts["population"], counts["generation"], night)
             frame.paste(face, self.sign.position, face)
         motion = state["motion"]
+        hour = state.get("day_hour", state["hour"])
+        weather = state.get("weather") or {}
+        if self.light:
+            self.light.plankton(ImageDraw.Draw(frame, "RGBA"), hour, motion, weather.get("surface", 0))
         delta = 0 if self.last_motion is None else max(0.0, motion - self.last_motion)
         self.last_motion = motion
         gait = state.get("gait", {})
+        locomotion = state.get("locomotion", {})
         hidden, visible = [], []
         next_strokes = {}
         next_headings = {}
@@ -302,6 +333,8 @@ class Scene:
         for fish in state["fish"]:
             identifier = fish[0]
             speed, hiding = gait.get(identifier, (38.0, False))
+            style = locomotion.get(identifier)
+            cadence = {"perched": .30, "settling": .60, "drift": .50, "watch": .61}.get(style, 1)
             previous, old_bank = self.headings.get(identifier, (fish[4], 0))
             turn = atan2(sin(fish[4] - previous), cos(fish[4] - previous))
             if delta:
@@ -310,20 +343,22 @@ class Scene:
             else:
                 bank = old_bank
             stroke = (self.strokes.get(identifier, identifier * 1.61)
-                      + delta * (1.55 + min(speed, 110) * .078 + abs(bank) * 1.9)) % 4
+                      + delta * cadence * (1.55 + min(speed, 110) * .078 + abs(bank) * 1.9)) % 4
             next_strokes[identifier] = stroke
             next_headings[identifier] = (fish[4], bank)
             if "body_depth" in fish[-1]:
-                old_speed, old_burst, _ = self.detail_motion.get(identifier, (speed, 0, 0))
+                old_speed, old_burst, _, _ = self.detail_motion.get(identifier, (speed, 0, 0, 1))
                 kick = max(0, speed - old_speed) / max(1, delta * 95)
-                burst = min(1, max(kick, old_burst * max(0, 1 - delta / .3)))
-                details[identifier] = (speed, burst, motion - state.get("bites", {}).get(identifier, -1e9))
+                burst = min(1, max(kick, .72 if style == "dart" else 0, old_burst * max(0, 1 - delta / .3)))
+                details[identifier] = (speed, burst * cadence, motion - state.get("bites", {}).get(identifier, -1e9),
+                                       cadence)
             (hidden if hiding else visible).append((fish, stroke, speed, bank))
         self.strokes = next_strokes
         self.headings = next_headings
         self.detail_motion = details
+        ascii_fish = state.get("ascii_fish")
         for pose in hidden:
-            self._draw_fish(frame, draw, *pose, night)
+            self._draw_fish(frame, draw, *pose, night, ascii_fish)
         if hidden and self.castle_front is not None:
             walls = self.castle_front[night]
             frame.paste(walls, (174, 207), walls)
@@ -350,9 +385,9 @@ class Scene:
             draw.rectangle((x - 1, y - 1, x + 1, y + 1), fill=(64, 59, 44) if night else (208, 159, 98))
             draw.line((x - 1, y - 1, x, y - 1), fill=(81, 83, 71) if night else (249, 219, 158))
         for pose in visible:
-            self._draw_fish(frame, draw, *pose, night)
+            self._draw_fish(frame, draw, *pose, night, ascii_fish)
         if self.light:
-            frame = self.light.paint(frame, state.get("day_hour", state["hour"]), motion, state.get("weather"))
+            frame = self.light.paint(frame, hour, motion, weather)
             if state.get("gulls"):
                 draw_gulls(frame, state["gulls"], LCD_WIDTH / WIDTH)
             if self.sign and counts and board_night:
@@ -402,7 +437,7 @@ def dirty_boxes(previous, current, tile=DEFAULT_TILE):
         left, top = region[:2]
         x0, y0, x1, y1 = mask.crop(region).getbbox()
         clipped.append((left + x0, top + y0, left + x1, top + y1))
-    return [FULL] if wire_bytes(clipped) >= wire_bytes([FULL]) else clipped
+    return [FULL] if wire_bytes(clipped) >= wire_bytes([FULL]) else sorted(clipped, key=lambda box: (box[1], box[0]))
 
 
 class Shield:
@@ -425,7 +460,7 @@ class Shield:
             self.bus.writebytes2(pack(">" + "H" * len(parameters), *parameters))
 
     def initialize(self, rotate):
-        self.light.value = 0
+        self.light.off()
         sleep(0.005)
         self.reset.off()
         sleep(0.020)
@@ -454,7 +489,7 @@ class Shield:
 @contextmanager
 def hardware(speed):
     try:
-        from gpiozero import OutputDevice, PWMOutputDevice
+        from gpiozero import OutputDevice
         from spidev import SpiDev
     except ImportError as error:
         raise OSError("Tryb TFT wymaga pakietów python3-gpiozero i python3-spidev.") from error
@@ -470,7 +505,7 @@ def hardware(speed):
             select = cleanup.enter_context(OutputDevice(5, initial_value=True))
             dc = cleanup.enter_context(OutputDevice(25))
             reset = cleanup.enter_context(OutputDevice(27, initial_value=True))
-            light = cleanup.enter_context(PWMOutputDevice(18, frequency=500, initial_value=0))
+            light = cleanup.enter_context(OutputDevice(18, initial_value=False))
         except Exception as error:
             raise OSError("Nie udało się otworzyć SPI0 lub GPIO ekranu Waveshare: " + str(error)) from error
         yield Shield(spi, select, dc, reset, light)
@@ -492,18 +527,14 @@ class DisplayLoop:
     def _loop(self):
         try:
             scene = Scene()
-            previous, brightness = None, None
+            previous = None
             while not self.stop.is_set():
                 started = monotonic()
                 state = self.reader()
+                first_frame = previous is None
                 previous = refresh_frame(self.shield, scene, state, previous)
-                hour = state.get("day_hour", state["hour"])
-                daylight = max(0, min(1, (hour - 5) / 3, (22 - hour) / 3))
-                target = (NIGHT_PWM + (DAY_PWM - NIGHT_PWM) * daylight) / 255
-                value = target if brightness is None else brightness + max(-0.027, min(0.027, target - brightness))
-                if brightness != value:
-                    self.shield.light.value = value
-                    brightness = value
+                if first_frame:
+                    self.shield.light.on()
                 self.stop.wait(max(0.0, 1 / self.fps - (monotonic() - started)))
         except Exception as error:
             self.on_error(error)
@@ -511,4 +542,4 @@ class DisplayLoop:
     def close(self):
         self.stop.set()
         self.thread.join()
-        self.shield.light.value = 0
+        self.shield.light.off()

@@ -11,6 +11,8 @@ TRÓJMIASTO · DWA EKRANY
    Waveshare pokazuje lagunę. Po podłączeniu HDMI pojawia się panel
    z pogodą EPGD, statystykami i godziną ostatniego zapisu. Na wersji
    Desktop panel startuje w zalogowanej sesji graficznej, na Lite przez KMS.
+   W trybie Desktop Chromium otwiera zmaksymalizowane okno z tymczasowym
+   profilem i wyłączonym przyspieszeniem GPU. F11 włącza pełny ekran.
    Panel w przeglądarce Pi jest pod http://127.0.0.1:8765/hdmi.
 
    Akwarium pogodowe ma oddzielną populację i zapisuje ją co 5 minut

@@ -50,7 +50,9 @@ Otwórz [akwarium z uczeniem](http://127.0.0.1:8776/) i [akwarium z zamrożonymi
 
 Kliknij rybę, żeby w zbliżeniu obserwować ogon, płetwy piersiowe, obrót i chwytanie okrucha. Sylwetka, długość ogona, płetwa grzbietowa, pigment i wzór wynikają z dziedziczonych cech. Wysokie ciało i płetwa ułatwiają ciasny skręt w tym modelu, a smukłe ciało zmniejsza koszt pływania. Ruch pyska i pokryw skrzelowych wyzwala pobranie okrucha przy pysku. W rodowodzie widać mutacje i wysiłek ryby. Starsze zapisy otrzymują brakujące dwie cechy budowy na podstawie zachowanych proporcji rodziny.
 
-Każda z ośmiu ryb założycielskich ma pięć neuronów i 46 połączeń. Ciekawość, stadność, śmiałość, zwrotność ciała i wysiłek trafiają do indywidualnej sieci. W panelu „Połączenia wybranej ryby” można śledzić, jak zmieniają się ich wagi. Przy rozrodzie para przekazuje cechy i wagi, a mutacja może dodać połączenie lub neuron. W wariancie pogodowym limity wynoszą 9 neuronów i 72 połączenia. W kontroli `fixed` działa mutacja przy narodzinach. Ryby konkurują o ograniczoną porcję, wydają energię na pływanie i rozród, a po śmierci pozostaje wpis w rodowodzie.
+Każda ryba w wariancie pogodowym ma **64 neurony i 600 ważonych połączeń**. Osiem neuronów odpowiada za wybór zachowania, a pozostałe przetwarzają sygnały i własne poprzednie pobudzenie. Szesnaście wejść, m.in. pokarm, zwrotność ciała, zmęczenie, turbulencje i bliskość Matuzale, zasila tę sieć. W panelu „Połączenia wybranej ryby” widać wagi początkowe i bieżące. Ruch przy pokarmie, posiłek i zmiana wysiłku w burzy wpływają na wagi aktywnych połączeń. Potomstwo może przejąć wagi od obojga rodziców, zmienić wagę lub przepiąć synapsę między neuronami pośrednimi. Oba warianty, `dynamic` i `fixed`, dopuszczają mutacje przy narodzinach. Migawki starszych populacji zyskują dodatkowe połączenia przy wczytaniu z zachowaniem wcześniejszych wag, pamięci i rodowodu.
+
+Ryby mogą odpoczywać w dryfie lub osiąść na chwilę przy wieżyczce zamku. Zużywają wtedy mniej energii. W pobliżu brzegu mogą odpłynąć poza kadr i wrócić po krótkim odpoczynku. Nasycenie po posiłku sprzyja krótkim seriom szybszych ruchów. Ciekawość kieruje uwagę na bąbelki, światło, mewy i rekina. Nagły ruch w pobliżu lub wzburzenie wody może wywołać zryw i przerwać obserwację. Bieżące działanie i poziom zmęczenia widać w panelu wybranej ryby.
 
 ### Pogoda na dworze w Trójmieście
 
@@ -64,7 +66,7 @@ Ta kopia programu obsługuje także rzeczywisty zegar na Pi z ekranem Waveshare.
 
 Wariant na Pi uruchamia `bash instaluj.sh --dwa-ekrany` w katalogu tej paczki. Mały Waveshare podłączony przez SPI rysuje samą lagunę. Klatki ryb pochodzą z tego samego rysunku co w przeglądarce. Panel na HDMI czyta pogodę, liczbę ryb, pokolenia, narodziny, zgony i potwierdzony czas zapisu z tej samej usługi. Na Macu dostępny jest [podgląd panelu HDMI](http://127.0.0.1:8776/hdmi).
 
-Na Raspberry Pi OS Desktop po wejściu do sesji graficznej pomocnik obserwuje złącza HDMI. Po podłączeniu monitora otwiera własne okno Chromium, a po odłączeniu je zamyka. Na Raspberry Pi OS Lite panel rysuje SDL przez KMS. Do działania wystarcza usługa uruchamiana po starcie Pi. W obu wariantach odłączenie HDMI pozwala akwarium dalej pracować na TFT. To lokalny kandydat sprawdzony na Macu. Próba z rzeczywistym kablem HDMI i tym wydaniem na Pi jest do wykonania.
+Na Raspberry Pi OS Desktop po wejściu do sesji graficznej pomocnik obserwuje złącza HDMI. Po podłączeniu monitora otwiera zmaksymalizowane okno Chromium z tymczasowym profilem i wyłączonym przyspieszeniem GPU. Po odłączeniu je zamyka. `F11` przełącza pełny ekran. Takie ustawienia profilu i renderowania przywróciły obraz przy ręcznym uruchomieniu Chromium na Pi 4. Na Raspberry Pi OS Lite panel rysuje SDL przez KMS. Do działania wystarcza usługa uruchamiana po starcie Pi. W obu wariantach odłączenie HDMI pozwala akwarium dalej pracować na TFT.
 
 Wariant dwuekranowy używa `~/akwarium-pi/dane/nori-trojmiasto-dynamic.sqlite3`. Przy pierwszej instalacji tworzy własną populację. Klasyczne akwarium ma osobną bazę `nori-ekosystem.sqlite3`. Każde następne uruchomienie tego samego wariantu wznawia jego stan.
 
@@ -81,7 +83,11 @@ python3 program/badania_pogody.py > program/dane/wyniki-fenotypu.json
 
 ## Nasz Waveshare TFT 480 × 320
 
-Sterownik obsługuje **Waveshare 4inch TFT Touch Shield z ILI9486 i dwoma rejestrami 74HC4094**, używany dotąd z Uno. Obraz idzie bezpośrednio do SPI0 i regulacja nocna steruje podświetleniem przez PWM. Sterownik zachowuje ramkowanie z firmware’u Uno. Pakiet korzysta z połączenia przewodami pomiędzy złączami shielda i 40-pinowym złączem Raspberry Pi.
+Sterownik obsługuje **Waveshare 4inch TFT Touch Shield z ILI9486 i dwoma rejestrami 74HC4094**, używany dotąd z Uno. Obraz idzie bezpośrednio do SPI0. Podświetlenie włącza się na stałe po przesłaniu pierwszej klatki. Noc nadal zmienia kolor sceny, a księżyc oświetla wodę. Sterownik zachowuje ramkowanie z firmware’u Uno. Pakiet korzysta z połączenia przewodami pomiędzy złączami shielda i 40-pinowym złączem Raspberry Pi.
+
+Nocą pod taflą pojawiają się niebieskie drobinki, które powoli dryfują z prądem i gasną. Rybka `<0>>>><` jest jednym z żywych osobników. Jej pozycję i kierunek oba ekrany biorą z tej samej symulacji.
+
+Matuzale czasem przepływa przez akwarium pogodowe jako gość. W pełnym panelu przywołuje go przycisk „Zaproś Matuzale”. Ryby silniej reagują na zbliżanie się rekina. Mogą obserwować go, zejść głębiej lub skierować się do zamku. Po zauważonych, spokojnych wizytach ryby z uczeniem oswajają się z jego obecnością. Panel pokazuje liczbę zauważonych wizyt i oswojenie danej ryby. Matuzale przepływa przez lagunę bez atakowania ryb.
 
 Przy wyłączonym zasilaniu zdejmij shield z Uno. Na shieldzie ustaw przełącznik **SPI Config** w pozycję D11–D13. Podłącz sygnały według nazw w poniższej tabeli. Dla modułu z innej rewizji sprawdź układ wyprowadzeń w jego instrukcji.
 

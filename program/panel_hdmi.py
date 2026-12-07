@@ -9,6 +9,7 @@ from pathlib import Path
 import shutil
 import signal
 import subprocess
+from tempfile import TemporaryDirectory
 from threading import Event
 from urllib.request import urlopen
 from zoneinfo import ZoneInfo
@@ -47,25 +48,25 @@ def desktop(stop):
     browser = shutil.which("chromium") or shutil.which("chromium-browser")
     if not browser:
         raise RuntimeError("Panel HDMI wymaga Chromium.")
-    profile = Path.home() / ".cache/nori-laguna/hdmi-chromium"
-    process = None
-    try:
-        while not stop.is_set():
-            if not connected():
-                stop_browser(process)
-                process = None
-            elif process is None or process.poll() is not None:
-                try:
-                    with urlopen(URL + "/hdmi", timeout=2):
-                        pass
-                except OSError:
-                    stop.wait(2)
-                    continue
-                process = subprocess.Popen([browser, "--kiosk", "--no-first-run", "--noerrdialogs",
-                                            "--user-data-dir=" + str(profile), URL + "/hdmi"])
-            stop.wait(3)
-    finally:
-        stop_browser(process)
+    with TemporaryDirectory(prefix="nori-hdmi-") as profile:
+        process = None
+        try:
+            while not stop.is_set():
+                if not connected():
+                    stop_browser(process)
+                    process = None
+                elif process is None or process.poll() is not None:
+                    try:
+                        with urlopen(URL + "/hdmi", timeout=2):
+                            pass
+                    except OSError:
+                        stop.wait(2)
+                        continue
+                    process = subprocess.Popen([browser, "--start-maximized", "--disable-gpu", "--no-first-run",
+                                                "--noerrdialogs", "--user-data-dir=" + profile, URL + "/hdmi"])
+                stop.wait(3)
+        finally:
+            stop_browser(process)
 
 
 def local_time(timestamp):
@@ -100,10 +101,14 @@ def screen_state(state):
     sky = state.get("weather") or {}
     hour = sky.get("sky_hour", local.hour + local.minute / 60 + local.second / 3600)
     visible = [fish for fish in state["fish"] if fish["visible"]]
+    if shark := state.get("shark"):
+        visible.append(shark)
     return {"hour": hour, "day_hour": hour, "motion": state["motion"], "weather": sky, "food": state["food"],
+            "ascii_fish": state.get("ascii_fish"),
             "gulls": state["gulls"], "billboard": state["billboard"],
             "fish": [tuple(f[k] for k in ("id", "sprite", "x", "y", "heading", "age", "traits")) for f in visible],
             "gait": {f["id"]: (f["speed"], f["hiding"]) for f in visible},
+            "locomotion": {f["id"]: f["locomotion"] for f in visible if f.get("locomotion")},
             "bites": {f["id"]: f["last_bite"]["at"] for f in visible if f.get("last_bite")}}
 
 

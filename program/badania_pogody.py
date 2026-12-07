@@ -10,7 +10,7 @@ from statistics import mean
 from akwarium import DEMO_START, STEP
 from model import Aquarium, DEMO_DAY_SECONDS, HEIGHT, WIDTH
 from network import HIDE, learned_edges
-from weather import CASTLE_CAPACITY, DEEP_FRACTION, conditions, food_random
+from weather import CASTLE_CAPACITY, DEEP_FRACTION, food_random, forcing
 
 
 def observe(tank, counts, previous_inside):
@@ -44,7 +44,7 @@ def run(job):
         tank.advance(STEP)
         now = tank.data["motion"]
         # Sample the same time windows in calm controls as on days with rain.
-        measured = conditions(schedule, now)[2] >= 0.45
+        measured = forcing(schedule, now)["surface"] >= 0.45
         if measured:
             last_inside = observe(tank, window, last_inside)
             for fish in tank.fish:

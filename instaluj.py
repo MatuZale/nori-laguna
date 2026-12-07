@@ -67,7 +67,8 @@ WantedBy=default.target
 
 
 def stage_release(source, target):
-    source_files = ("akwarium.py", "model.py", "network.py", "ecosystem.py", "body.py", "weather.py", "stacja.py", "tft.py",
+    source_files = ("akwarium.py", "model.py", "network.py", "ecosystem.py", "behavior.py", "body.py",
+                    "weather.py", "stacja.py", "tft.py",
                     "web/app.js", "web/index.html", "web/style.css", "web/nori.png", "web/nori.json",
                     "web/laguna.png", "web/laguna-ruch.png", "web/laguna-tablica.png", "web/laguna.json",
                     "swiatlo.py", "panel_hdmi.py", "web/swiatlo.js", "web/ryby.js", "web/ryby-tft.png", "web/laguna-promienie.png")

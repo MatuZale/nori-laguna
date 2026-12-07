@@ -127,6 +127,44 @@ class LagoonLight {
     context.restore();
   }
 
+  moonGlow(context, lunar) {
+    const top = this.fishTop;
+    const lean = (this.width / 2 - lunar.x) * .54 / (320 - top);
+    context.save();
+    context.transform(1, 0, lean, 1, lunar.x, top);
+    context.scale(122, 245);
+    const light = context.createRadialGradient(0, .24, 0, 0, .24, 1);
+    light.addColorStop(0, LagoonLight.rgba([82, 153, 215], .43 * lunar.strength));
+    light.addColorStop(.52, LagoonLight.rgba([82, 153, 215], .20 * lunar.strength));
+    light.addColorStop(1, LagoonLight.rgba([82, 153, 215], 0));
+    context.fillStyle = light;
+    context.fillRect(-1, 0, 2, 1.24);
+    context.restore();
+  }
+
+  plankton(context, hour, seconds, surface) {
+    const moon = this.orbital(hour, this.settings.moon)?.strength ?? 0;
+    const sun = this.orbital(hour, this.settings.sun)?.strength ?? 0;
+    const night = LagoonLight.smooth((moon - sun) * 1.4);
+    const age = (seconds + 6) % 38;
+    const glow = night * LagoonLight.smooth(age / 3.2) * LagoonLight.smooth((13 - age) / 4);
+    if (!glow) return;
+    for (let i = 0; i < 84; i++) {
+      const phase = seconds * (.47 + .06 * (i % 5)) + i * 2.4;
+      const drift = seconds * (1.3 + .24 * (i % 4) + 1.1 * surface);
+      const x = Math.round((37 + i * 83 + i * i * 23 + drift + Math.sin(phase * .49) * 5) % this.width);
+      const y = Math.round(43 + (i * 43 + i * i * 13) % 154 + Math.sin(phase * .67) * 3);
+      const brightness = glow * (.30 + .70 * (.5 + .5 * Math.sin(phase)) ** 2);
+      if (brightness > .44) {
+        context.fillStyle = LagoonLight.rgba([12, 118, 251], .345 * brightness);
+        context.fillRect(x - 1, y, 3, 1);
+        context.fillRect(x, y + 1, 1, 1);
+      }
+      context.fillStyle = LagoonLight.rgba([70, 196, 255], .97 * brightness);
+      context.fillRect(x, y, 1, 1);
+    }
+  }
+
   sandCaustics(context, body, seconds) {
     const band = (x, y, length, color, strength) => {
       context.fillStyle = LagoonLight.rgba(color, strength);
@@ -199,7 +237,10 @@ class LagoonLight {
     context.fillStyle = LagoonLight.rgba(lift);
     context.fillRect(0, 0, this.width, 320);
     context.globalCompositeOperation = "source-over";
-    if (lunar) this.shafts(context, lunar, true);
+    if (lunar) {
+      this.moonGlow(context, lunar);
+      this.shafts(context, lunar, true);
+    }
     if (solar) this.shafts(context, solar, false);
     const crests = [];
     context.save();
