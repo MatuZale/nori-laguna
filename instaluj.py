@@ -45,16 +45,19 @@ def contents_of(path):
     return None
 
 
-def render_unit(display):
+def render_unit(display, dashboard=None):
+    database = "nori-trojmiasto-dynamic.sqlite3" if dashboard else LIVE_DB
+    flags = " --weather-station" if dashboard else ""
+    companion = "Wants=nori-hdmi.service\n" if dashboard == "kms" else ""
     return f"""[Unit]
 Description=Nori — akwarium ewolucyjne
-
+{companion}
 [Service]
 Type=exec
 WorkingDirectory=%h/akwarium-pi/program
 Environment=GPIOZERO_PIN_FACTORY=lgpio
 Environment=PYTHONDONTWRITEBYTECODE=1
-ExecStart=/usr/bin/python3 %h/akwarium-pi/program/akwarium.py --display {display} --state %h/akwarium-pi/dane/{LIVE_DB}
+ExecStart=/usr/bin/python3 %h/akwarium-pi/program/akwarium.py --display {display}{flags} --state %h/akwarium-pi/dane/{database}
 Restart=on-failure
 RestartSec=4
 
@@ -64,10 +67,10 @@ WantedBy=default.target
 
 
 def stage_release(source, target):
-    source_files = ("akwarium.py", "model.py", "network.py", "ecosystem.py", "tft.py",
+    source_files = ("akwarium.py", "model.py", "network.py", "ecosystem.py", "body.py", "weather.py", "stacja.py", "tft.py",
                     "web/app.js", "web/index.html", "web/style.css", "web/nori.png", "web/nori.json",
                     "web/laguna.png", "web/laguna-ruch.png", "web/laguna-tablica.png", "web/laguna.json",
-                    "swiatlo.py", "web/swiatlo.js", "web/laguna-promienie.png")
+                    "swiatlo.py", "panel_hdmi.py", "web/swiatlo.js", "web/ryby.js", "web/ryby-tft.png", "web/laguna-promienie.png")
     if not all((source / filename).is_file() for filename in source_files):
         raise ValueError("Wypakuj cały ZIP, razem z katalogiem program.")
     versions = target / "wersje"
@@ -84,7 +87,32 @@ def stage_release(source, target):
     return release
 
 
-def install_service(target, unit_dir, release, display, start_now):
+def dashboard_files(target, unit_dir, dashboard):
+    native_unit = b"""[Unit]
+Description=Nori HDMI
+After=akwarium.service
+PartOf=akwarium.service
+
+[Service]
+ExecStart=/usr/bin/python3 %h/akwarium-pi/program/panel_hdmi.py --kms
+Restart=on-failure
+RestartSec=5
+"""
+    script = str(target / "program/panel_hdmi.py").replace("%", "%%")
+    for special in ('\\', '"', '$', '`'):
+        script = script.replace(special, '\\' + special)
+    desktop_entry = f"""[Desktop Entry]
+Type=Application
+Name=Nori · Panel HDMI
+Exec=/usr/bin/python3 "{script}"
+Terminal=false
+"""
+    return {unit_dir / "nori-hdmi.service": native_unit if dashboard == "kms" else None,
+            unit_dir.parent.parent / "autostart/nori-laguna-hdmi.desktop":
+                desktop_entry.encode("utf-8") if dashboard == "desktop" else None}
+
+
+def install_service(target, unit_dir, release, display, start_now, dashboard=None):
     entry = target / "program"
     if entry.exists() and not entry.is_symlink():
         raise ValueError(f"Ścieżka {entry} jest zajęta. Przenieś ją, aby instalator mógł utworzyć skrót do programu.")
@@ -92,13 +120,21 @@ def install_service(target, unit_dir, release, display, start_now):
     unit = unit_dir / SERVICE
     saved_entry = contents_of(entry)
     saved_unit = contents_of(unit)
+    companions = dashboard_files(target, unit_dir, dashboard)
+    previous = {path: contents_of(path) for path in companions}
     was_active = service_query("is-active")
     was_enabled = service_query("is-enabled")
     try:
         if was_active:
             run(*SYSTEMD, "stop", SERVICE)
         replace_path(entry, link=os.path.relpath(release, target))
-        replace_path(unit, content=render_unit(display))
+        replace_path(unit, content=render_unit(display, dashboard))
+        for path, content in companions.items():
+            if content:
+                path.parent.mkdir(parents=True, exist_ok=True)
+                replace_path(path, content=content)
+            elif previous[path] is not None:
+                path.unlink()
         run(*SYSTEMD, "daemon-reload")
         run(*SYSTEMD, "enable", SERVICE)
         if start_now:
@@ -107,7 +143,7 @@ def install_service(target, unit_dir, release, display, start_now):
         run(*SYSTEMD, "stop", SERVICE, check=False)
         if not was_enabled:
             run(*SYSTEMD, "disable", SERVICE, check=False)
-        for path, saved in ((entry, saved_entry), (unit, saved_unit)):
+        for path, saved in ((entry, saved_entry), (unit, saved_unit), *previous.items()):
             if saved is None:
                 path.unlink(missing_ok=True)
             else:
@@ -120,8 +156,12 @@ def install_service(target, unit_dir, release, display, start_now):
         raise
 
 
-def prepare_system(display, user):
+def prepare_system(display, user, dashboard=None):
     dependencies = ["python3", "tzdata"]
+    if dashboard:
+        dependencies.extend(("ca-certificates", "chromium" if dashboard == "desktop" else "python3-pygame"))
+        if dashboard == "kms":
+            dependencies.append("fonts-dejavu-core")
     if display == "tft":
         dependencies.extend(("raspi-config", "python3-pil", "python3-numpy", "python3-gpiozero", "python3-lgpio",
                              "python3-spidev"))
@@ -131,7 +171,7 @@ def prepare_system(display, user):
         return True
     run("sudo", "raspi-config", "nonint", "do_spi", "0")
     missing_groups = []
-    for name in ("gpio", "spi"):
+    for name in (("gpio", "spi", "video", "render") if dashboard == "kms" else ("gpio", "spi")):
         existing = run("getent", "group", name, check=False, capture_output=True, text=True)
         if existing.returncode == 0 and int(existing.stdout.split(":")[2]) not in [os.getgid(), *os.getgroups()]:
             missing_groups.append(name)
@@ -161,7 +201,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--przegladarka", action="store_true", help="Pokaż akwarium w przeglądarce na porcie 8765.")
     parser.add_argument("--demo", action="store_true", help="Uruchom próbę z osobnym zapisem. Wyjdź przez Ctrl+C.")
+    parser.add_argument("--dwa-ekrany", action="store_true",
+                        help="Akwarium pogodowe na TFT i panel po podłączeniu HDMI. Osobny zapis populacji.")
     args = parser.parse_args()
+    if args.dwa_ekrany and (args.demo or args.przegladarka):
+        parser.error("--dwa-ekrany uruchamia rzeczywiste akwarium ze stacją EPGD i ekranem TFT.")
     if sys.platform != "linux" or os.geteuid() == 0:
         parser.error("Uruchom na Raspberry Pi OS ze zwykłego konta użytkownika.")
     target = Path.home() / "akwarium-pi"
@@ -174,13 +218,21 @@ def main():
         if (target / "program").exists() and not (target / "program").is_symlink():
             raise ValueError(f"Ścieżka {target / 'program'} jest już zajęta przez pliki użytkownika.")
         user = run("id", "-un", capture_output=True, text=True).stdout.strip()
-        start_now = prepare_system(display, user)
+        dashboard = None
+        if args.dwa_ekrany:
+            graphical = run("systemctl", "get-default", capture_output=True, text=True).stdout.strip() == "graphical.target"
+            desktop = graphical and Path("/etc/systemd/system/display-manager.service").exists()
+            dashboard = "desktop" if desktop else "kms"
+        start_now = prepare_system(display, user, dashboard)
         release = stage_release(PACKAGE / "program", target)
         configuration = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
         if not configuration.is_absolute():
             configuration = Path.home() / ".config"
         run("sudo", "loginctl", "enable-linger", user)
-        install_service(target, configuration / "systemd" / "user", release, display, start_now)
+        install_service(target, configuration / "systemd" / "user", release, display, start_now, dashboard)
+        if dashboard == "desktop" and start_now and (os.environ.get("WAYLAND_DISPLAY") or os.environ.get("DISPLAY")):
+            subprocess.Popen([PYTHON, str(target / "program/panel_hdmi.py")], start_new_session=True,
+                             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     except KeyboardInterrupt:
         print("Zakończono.")
         return 130

@@ -7,8 +7,14 @@ LEGACY_SENSORS = (-4, -3, -2, -1)
 LEGACY_OUTPUTS = (0, 1, 2)
 DANGER = -5
 ESCAPE = -6
+REFUGE = -7
+HIDE = -8
+CURIOSITY, SCHOOLING, BOLDNESS, EFFORT = -9, -10, -11, -12
+AGILITY = -13
 SENSORS = (*LEGACY_SENSORS, DANGER)
+WEATHER_SENSORS = (*SENSORS, REFUGE, CURIOSITY, SCHOOLING, BOLDNESS, EFFORT, AGILITY)
 OUTPUTS = (*LEGACY_OUTPUTS, ESCAPE)
+WEATHER_OUTPUTS = (*OUTPUTS, HIDE)
 MAX_NEURONS = 9
 MAX_LINKS = 64
 BASE_CONNECTIONS = (
@@ -26,6 +32,12 @@ RISK_LINKS = (
     (0, ESCAPE, -0.16), (1, ESCAPE, -0.21), (2, ESCAPE, -0.09),
     (ESCAPE, ESCAPE, 0.43), (DANGER, 0, -0.16), (DANGER, 1, -0.47),
     (ESCAPE, 1, -0.29), (ESCAPE, 2, -0.26),
+)
+TRAIT_LINKS = (
+    (CURIOSITY, 0, .52), (SCHOOLING, 2, .31),
+    (BOLDNESS, ESCAPE, -.43), (BOLDNESS, HIDE, -.48),
+    (EFFORT, 0, -.13), (EFFORT, 2, .14), (EFFORT, HIDE, .17),
+    (AGILITY, 2, .11),
 )
 
 
@@ -93,6 +105,29 @@ def add_escape(network):
     return network
 
 
+def add_weather(network):
+    # Keep the existing escape motor as a dive. Give the castle its own motor.
+    links = ((DANGER, HIDE, 1.24), (REFUGE, HIDE, 1.24), (-4, HIDE, -0.55),
+             (-3, HIDE, -0.34), (HIDE, HIDE, 0.30), (REFUGE, ESCAPE, -0.34))
+    network["nodes"].append(HIDE)
+    network["links"].extend(list(edge) for edge in links)
+    network["birth_weights"].extend(edge[2] for edge in links)
+    network["activity"].append(0.0)
+    network["trace"].extend([0.0] * len(links))
+    connect_traits(network)
+
+
+def connect_traits(network):
+    # Upgrade current and archived genomes without changing their previous weights or neuron IDs.
+    # Splitting an edge by mutation preserves its source. That makes this check valid for descendants.
+    sources = {source for source, _, _ in network["links"]}
+    missing = [edge for edge in TRAIT_LINKS if edge[0] not in sources]
+    network["links"].extend(list(edge) for edge in missing)
+    network["birth_weights"].extend(weight for _, _, weight in missing)
+    if "trace" in network:
+        network["trace"].extend([0.0] * len(missing))
+
+
 def snapshot(network):
     return {
         "nodes": list(network["nodes"]),
@@ -105,32 +140,30 @@ def learned_edges(network):
     return sum(abs(edge[2] - born) > 1e-7 for edge, born in zip(network["links"], network["birth_weights"]))
 
 
-def activate(network, readings, biases, action, forage_gate=1.0, escape_gate=0.0):
+def activate(network, readings, biases, action, forage_gate=1.0, escape_gate=0.0, *, shelter_gate=None):
     nodes, links = network["nodes"], network["links"]
+    outputs = OUTPUTS if shelter_gate is None else WEATHER_OUTPUTS
+    sensors = SENSORS if shelter_gate is None else WEATHER_SENSORS
+    gates = {1: forage_gate, ESCAPE: escape_gate}
+    if shelter_gate is not None:
+        gates[HIDE] = shelter_gate
     previous = dict(zip(nodes, network["activity"]))
-    values = {**dict(zip(SENSORS, readings)), **previous}
+    values = {**dict(zip(sensors, readings)), **previous}
     drive = {node: -0.07 for node in nodes}
-    drive.update(zip(OUTPUTS, biases))
+    drive.update(zip(outputs, biases))
     for source, target, weight in links:
         drive[target] += values[source] * weight
     current = {node: before + 0.26 * (max(0.0, tanh(drive[node])) - before)
                for node, before in previous.items()}
     network["activity"] = [current[node] for node in nodes]
-    scores = (current[0], current[1] * forage_gate, current[2], current.get(ESCAPE, 0.0) * escape_gate)
-    eligible = [0, 2]
-    if forage_gate > 0:
-        eligible.append(1)
-    if escape_gate > 0 and ESCAPE in current:
-        eligible.append(3)
+    eligible = [index for index in (0, 2, 1, 3, 4) if index < len(outputs)
+                and outputs[index] in current and gates.get(outputs[index], 1.0) > 0]
+    scores = {index: current[outputs[index]] * gates.get(outputs[index], 1.0) for index in eligible}
     best = max(eligible, key=scores.__getitem__)
     if action not in eligible or scores[best] > scores[action] + 0.022:
         action = best
     for index, (source, target, _) in enumerate(links):
-        gate = 1.0 if target == OUTPUTS[action] or target not in OUTPUTS else 0.07
-        if target == 1:
-            gate *= forage_gate
-        if target == ESCAPE:
-            gate *= escape_gate
+        gate = (1.0 if target == outputs[action] or target not in outputs else 0.07) * gates.get(target, 1.0)
         eligibility = values[source] * max(0.0, current[target] - 0.035) * gate
         network["trace"][index] = 0.85 * network["trace"][index] + 0.18 * eligibility
     return action
@@ -144,7 +177,8 @@ def adapt(network, signal, retention=1.0):
 
 
 def _grow(nodes, links, random, allocate_node):
-    if len(links) == MAX_LINKS:
+    limit = MAX_LINKS + len(TRAIT_LINKS) if HIDE in nodes else MAX_LINKS
+    if len(links) >= limit:
         return None
     if len(nodes) < MAX_NEURONS and random() < 0.72:
         index = int(random() * len(links))
@@ -154,7 +188,8 @@ def _grow(nodes, links, random, allocate_node):
         links.extend(([source, node, 1.0], [node, target, weight]))
         return {"kind": "neuron", "node": node, "from": source, "to": target}
     existing = {(source, target) for source, target, _ in links}
-    available = [(source, target) for source in (*SENSORS, *nodes) for target in nodes
+    sensors = WEATHER_SENSORS if HIDE in nodes else SENSORS
+    available = [(source, target) for source in (*sensors, *nodes) for target in nodes
                  if (source, target) not in existing]
     if not available:
         return None

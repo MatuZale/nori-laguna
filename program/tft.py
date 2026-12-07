@@ -92,6 +92,9 @@ class CounterSign:
 
 class Scene:
     def __init__(self, art=ART):
+        self.trait_atlas_path = art / "ryby-tft.png"
+        self.trait_atlas = None
+        self.detail_motion = {}
         manifest = json.loads((art / "nori.json").read_text(encoding="utf-8"))
         with Image.open(art / "nori.png") as sheet:
             self.background = sheet.crop(box(manifest["scene"])).convert("RGB")
@@ -180,11 +183,62 @@ class Scene:
             sprite = moonlit(sprite, illumination)
         return sprite.rotate(tilt, resample=Image.Resampling.NEAREST, expand=True) if tilt else sprite
 
+    @lru_cache(maxsize=384)
+    def trait_tile(self, row, column, hue):
+        if self.trait_atlas is None:
+            with Image.open(self.trait_atlas_path) as atlas:
+                self.trait_atlas = atlas.convert("RGBA")
+        tile = self.trait_atlas.crop((column * 72, row * 46, (column + 1) * 72, (row + 1) * 46))
+        hue_band, saturation, light = tile.convert("RGB").convert("HSV").split()
+        # Preserve the gold iris, highlights and dark pupil in the cyan master artwork.
+        shift = hue - round(.53 * 255)
+        hue_band = hue_band.point([(i + shift) % 256 if i < 16 or i > 65 else i for i in range(256)])
+        colored = Image.merge("HSV", (hue_band, saturation, light)).convert("RGB")
+        colored.putalpha(tile.getchannel("A"))
+        return colored
+
+    def _draw_trait_fish(self, frame, fish, stroke, bank, growth, x, y):
+        identifier, _, _, _, heading, _, traits = fish
+        depth, fin, tail, pattern = (traits[key] for key in ("body_depth", "fin_span", "tail", "pattern"))
+        row = (int(depth > .36) + int(depth > .685)) * 16 + int(fin > .54) * 8 + int(tail > .545) * 4
+        row += int(pattern >= .28) + int(pattern >= .54) + int(pattern >= .77)
+        _, burst, elapsed = self.detail_motion[identifier]
+        column = int(stroke * 1.5) % 6 + (6 if burst > .35 or abs(bank) > .62 else 0)
+        if .025 < elapsed < .48:
+            column = 14 if elapsed < .26 else 15
+        hue = round(traits["hue"] * 255)
+        side = cos(heading)
+        broad = abs(side)
+        face = max(0.0, min(1.0, (.48 - broad) / .40))
+        tile = self.trait_tile(row, column, hue)
+        scale = .8 * growth
+        proportions = (.82 + .44 * traits["length"]) / 1.04
+        size = (max(1, round(72 * scale * proportions * (.38 + .62 * broad))), max(1, round(46 * scale)))
+        sprite = tile.resize(size, Image.Resampling.BILINEAR)
+        if side < 0:
+            sprite = sprite.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+        pitch = (-1 if side >= 0 else 1) * (sin(heading) * 29 - bank * 6)
+        sprite = sprite.rotate(pitch, Image.Resampling.BILINEAR, expand=True)
+        if face:
+            head = self.trait_tile(row, 12 if sin(heading) >= 0 else 13, hue)
+            head = head.resize((round(72 * scale), round(46 * scale)), Image.Resampling.BILINEAR)
+            side_view = Image.new("RGBA", head.size)
+            side_view.paste(sprite, ((head.width - sprite.width) // 2, (head.height - sprite.height) // 2))
+            sprite = Image.blend(side_view, head, face)
+        top = y - sprite.height // 2
+        bounds = sprite.getbbox()
+        if self.light and bounds:
+            top = max(top, self.light.fish_top - bounds[1])
+        frame.paste(sprite, (x - sprite.width // 2, top), sprite)
+
     def _draw_fish(self, frame, draw, fish, stroke, speed, bank, night):
         identifier, name, x, y, heading, age, traits = fish
         right = cos(heading) >= 0
         growth = 0.54 + 0.46 * min(1.0, age / 32)
         x, y = world_x(x), world_y(y)
+        if "body_depth" in traits:
+            self._draw_trait_fish(frame, fish, stroke, bank, growth, x, y)
+            return
         if name not in self.fish:
             if self.light:
                 y = max(y, self.light.fish_top + 5)
@@ -244,6 +298,7 @@ class Scene:
         hidden, visible = [], []
         next_strokes = {}
         next_headings = {}
+        details = {}
         for fish in state["fish"]:
             identifier = fish[0]
             speed, hiding = gait.get(identifier, (38.0, False))
@@ -258,9 +313,15 @@ class Scene:
                       + delta * (1.55 + min(speed, 110) * .078 + abs(bank) * 1.9)) % 4
             next_strokes[identifier] = stroke
             next_headings[identifier] = (fish[4], bank)
+            if "body_depth" in fish[-1]:
+                old_speed, old_burst, _ = self.detail_motion.get(identifier, (speed, 0, 0))
+                kick = max(0, speed - old_speed) / max(1, delta * 95)
+                burst = min(1, max(kick, old_burst * max(0, 1 - delta / .3)))
+                details[identifier] = (speed, burst, motion - state.get("bites", {}).get(identifier, -1e9))
             (hidden if hiding else visible).append((fish, stroke, speed, bank))
         self.strokes = next_strokes
         self.headings = next_headings
+        self.detail_motion = details
         for pose in hidden:
             self._draw_fish(frame, draw, *pose, night)
         if hidden and self.castle_front is not None:
@@ -291,7 +352,7 @@ class Scene:
         for pose in visible:
             self._draw_fish(frame, draw, *pose, night)
         if self.light:
-            frame = self.light.paint(frame, state.get("day_hour", state["hour"]), motion)
+            frame = self.light.paint(frame, state.get("day_hour", state["hour"]), motion, state.get("weather"))
             if state.get("gulls"):
                 draw_gulls(frame, state["gulls"], LCD_WIDTH / WIDTH)
             if self.sign and counts and board_night:

@@ -1,5 +1,28 @@
 NORI NA RASPBERRY PI
 
+TRÓJMIASTO · DWA EKRANY
+
+   Rozpakuj nori-laguna-trojmiasto.zip na Raspberry Pi OS. Następnie
+   wejdź do katalogu i uruchom instalator
+
+     cd nori-laguna
+     bash instaluj.sh --dwa-ekrany
+
+   Waveshare pokazuje lagunę. Po podłączeniu HDMI pojawia się panel
+   z pogodą EPGD, statystykami i godziną ostatniego zapisu. Na wersji
+   Desktop panel startuje w zalogowanej sesji graficznej, na Lite przez KMS.
+   Panel w przeglądarce Pi jest pod http://127.0.0.1:8765/hdmi.
+
+   Akwarium pogodowe ma oddzielną populację i zapisuje ją co 5 minut
+   w ~/akwarium-pi/dane/nori-trojmiasto-dynamic.sqlite3. Narodziny,
+   śmierć i karmienie również wywołują zapis. Przy planowanym odłączeniu
+   można użyć „Zapisz teraz” w przeglądarce. Szczegóły w program/README.md.
+
+   Jeżeli pomiar EPGD wygaśnie, włącza się pogoda symulowana. Po udanym
+   odczycie program automatycznie wraca do warunków z Rębiechowa.
+
+KLASYCZNE AKWARIUM
+
 Cykl doby, drobne fale, ruchome refleksy, kryjówki i przeloty mew.
 Autozapis w trybie rzeczywistym co godzinę do jednej migawki SQLite.
 
@@ -10,14 +33,14 @@ z rezerwy. Aktualizacja wczytuje istniejący zapis akwarium.
    w program/README.md. Połączenia zmieniaj przy wyłączonym zasilaniu.
    Shield zdejmij z Arduino Uno i ustaw SPI Config w pozycję D11–D13.
 
-2. Skopiuj nori-laguna-oprawa-raspberry-pi.zip na Raspberry Pi z Raspberry Pi OS.
+2. Skopiuj nori-laguna-trojmiasto.zip na Raspberry Pi z Raspberry Pi OS.
    W terminalu Pi, w katalogu z ZIP-em, wpisz
 
-     unzip nori-laguna-oprawa-raspberry-pi.zip
+     unzip nori-laguna-trojmiasto.zip
      cd nori-laguna
      bash instaluj.sh
 
-   Jeśli brakuje unzip, użyj python3 -m zipfile -e nori-laguna-oprawa-raspberry-pi.zip .
+   Jeśli brakuje unzip, użyj python3 -m zipfile -e nori-laguna-trojmiasto.zip .
 
 3. Instalator pobiera pakiety, włącza SPI i ustawia autostart TFT.
    Jeśli poprosi o ponowne uruchomienie Pi, wpisz sudo reboot.

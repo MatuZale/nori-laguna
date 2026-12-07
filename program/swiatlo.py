@@ -135,22 +135,23 @@ class LagoonLight:
         strength = smooth(min(elapsed, duration - elapsed) / .8)
         return 20 + (self.width - 40) * phase, self.waterline - 7 - 11 * height, strength
 
-    def wave(self, x, seconds):
+    def wave(self, x, seconds, surface=0):
         crest, slope = self.waterline, 0.0
         for height, frequency, speed in self.waves:
             phase = x * frequency - seconds * speed
+            height *= 1 + 1.65 * surface
             crest += height * sin(phase)
             slope += height * frequency * cos(phase)
         return crest, slope
 
-    def water_edge(self, frame, sky, seconds, source, lunar):
+    def water_edge(self, frame, sky, seconds, source, lunar, surface=0):
         mask = Image.new("L", sky.size)
         edge = ImageDraw.Draw(mask)
         draw = ImageDraw.Draw(frame, "RGBA")
         source_x, _, strength = source
         color = (155, 214, 249) if lunar else (255, 237, 177)
         for x in range(0, self.width, 3):
-            height, slope = self.wave(x + 1, seconds)
+            height, slope = self.wave(x + 1, seconds, surface)
             y = round(height)
             edge.rectangle((x, 0, x + 2, y - 1), fill=255)
             alignment = max(0, 1 - abs(slope - .035) * 8)
@@ -187,7 +188,30 @@ class LagoonLight:
             draw.line((left, y, left + 6 + i % 4, y), fill=(238, 211, 146, alpha))
             draw.line((left + 6 + i % 4, y, left + 12 + i % 4, y + 1), fill=(148, 226, 218, alpha // 2))
 
-    def paint(self, frame, hour, seconds):
+    def precipitation(self, draw, seconds, weather):
+        rain = weather["rain"]
+        solids = max(weather.get("snow", 0), weather.get("ice", 0))
+        if rain:
+            for i in range(8 + round(29 * rain)):
+                cycle = seconds * (1.2 + i % 4 * .14) + i * .61803
+                phase = cycle % 1
+                x = (73 * i + 31 * int(cycle)) % self.width
+                y = self.wave(x, seconds, weather["surface"])[0]
+                if phase < .56:
+                    drop = round(-4 + (y + 4) * phase / .56)
+                    draw.line((x - 1, drop - 4, x, drop), fill=(200, 229, 244, round(165 * rain)))
+                else:
+                    ripple = (phase - .56) / .44
+                    radius = 1 + round(ripple * 9)
+                    draw.ellipse((x - radius, y, x + radius, y + 1 + ripple * 2),
+                                 outline=(203, 236, 241, round(180 * rain * (1 - ripple))))
+        if solids:
+            for i in range(10 + round(30 * solids)):
+                x = (i * 73 + seconds * 2 + 3 * sin(seconds + i)) % self.width
+                y = (i * 13 + seconds * (48 if weather.get("ice") else 9 + i % 4)) % self.waterline
+                draw.ellipse((x, y, x + 1, y + 1), fill=(224, 237, 244, 205))
+
+    def paint(self, frame, hour, seconds, weather=None):
         slot = int((hour % 24) * SKY_STEPS_PER_HOUR)
         lut, sky_band, horizon = self.plate(slot)
         frame = frame.point(lut)
@@ -198,8 +222,24 @@ class LagoonLight:
         sky = Image.new("RGB", (self.width, self.fish_top), horizon)
         sky.paste(sky_band, (0, 0))
         draw = ImageDraw.Draw(sky, "RGBA")
+        cloud = weather["cloud"] if weather else 0
+        if cloud:
+            ImageDraw.Draw(frame, "RGBA").rectangle((0, 0, *frame.size), fill=(19, 38, 57, round(65 * cloud)))
+            draw.rectangle((0, 0, *sky.size), fill=(74, 91, 109, round(201 * cloud)))
+            for i in range(7):
+                left = (i * 87 + seconds * (1 + i % 3 * .3)) % (self.width + 90) - 70
+                top = 2 + i % 3 * 3
+                draw.ellipse((left, top, left + 48 + i * 4, top + 6), fill=(153, 165, 176, round(82 * cloud)))
+        if weather and weather["phase"] in ("fog", "mist"):
+            density = 185 if weather["phase"] == "fog" else 95
+            for row in range(self.waterline):
+                draw.line((0, row, self.width, row), fill=(202, 212, 214, round(density * row / self.waterline)))
+        if weather and weather["thunder"] and abs(seconds % 12.7 - 7.1) < .15:
+            draw.rectangle((0, 0, *sky.size), fill=(219, 232, 250, 51))
         x, y, sunlight = self.orbital(hour, self.sun_hours)
         mx, my, moonlight = self.orbital(hour, self.moon_hours)
+        sunlight *= 1 - cloud * .78
+        moonlight *= 1 - cloud * .78
         if moonlight:
             alpha = round(138 * moonlight * (1 - sunlight))
             for i, (sx, sy) in enumerate(STARS):
@@ -224,7 +264,9 @@ class LagoonLight:
                 draw.ellipse((round(cx)-5, round(cy)-6, round(cx)+5, round(cy)+4),
                              fill=(255, 235 + round(14 * glow), 179, round(252 * amount)))
         brightest = (x, y, sunlight) if sunlight >= moonlight else (mx, my, moonlight)
-        self.water_edge(frame, sky, seconds, brightest, sunlight < moonlight)
+        self.water_edge(frame, sky, seconds, brightest, sunlight < moonlight, weather["surface"] if weather else 0)
+        if weather:
+            self.precipitation(ImageDraw.Draw(frame, "RGBA"), seconds, weather)
         if sunlight:
             self.sand_caustics(ImageDraw.Draw(frame, "RGBA"), x, seconds, sunlight)
         return frame

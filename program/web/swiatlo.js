@@ -85,13 +85,14 @@ class LagoonLight {
     };
   }
 
-  wave(x, seconds) {
+  wave(x, seconds, rain = 0) {
     let crest = this.settings.waterline;
     let slope = 0;
     for (const [height, frequency, speed] of this.settings.waves) {
       const phase = x * frequency - seconds * speed;
-      crest += height * Math.sin(phase);
-      slope += height * frequency * Math.cos(phase);
+      const amplitude = height * (1 + 1.65 * rain);
+      crest += amplitude * Math.sin(phase);
+      slope += amplitude * frequency * Math.cos(phase);
     }
     return [crest, slope];
   }
@@ -141,14 +142,58 @@ class LagoonLight {
     }
   }
 
-  paint(context, hour, seconds) {
+  clouds(context, seconds, opacity) {
+    context.fillStyle = LagoonLight.rgba([178, 191, 203], .43 * opacity);
+    for (const [left, top, length, speed] of [[22, 7, 85, 1.2], [181, 3, 119, .55], [370, 9, 73, .9]]) {
+      const x = Math.round((left + seconds * speed) % (this.width + 140)) - 40;
+      context.fillRect(x, top + 5, length, 2);
+      context.fillRect(x + 10, top + 3, length - 17, 2);
+      context.fillRect(x + 26, top + 1, Math.round(length * .51), 2);
+    }
+  }
+
+  rainOnWater(context, seconds, rain, surface) {
+    context.save();
+    context.lineWidth = 1.03;
+    const count = 10 + Math.round(34 * rain);
+    for (let i = 0; i < count; i++) {
+      const phase = seconds * (1.13 + i % 4 * 0.16) + i * 0.61803;
+      const cycle = Math.floor(phase);
+      const fraction = phase - cycle;
+      const x = ((i * 73 + cycle * 31 + 997 * count) % this.width + this.width) % this.width;
+      const y = this.wave(x, seconds, surface)[0];
+      if (fraction < .56) {
+        const tail = Math.min(y - 2, fraction / .56 * (y + 8) - 8);
+        context.strokeStyle = LagoonLight.rgba([205, 230, 239], rain * (.27 + i % 3 * .14));
+        context.beginPath();
+        context.moveTo(x + (tail - y) * .22 - 1.3, tail - 6);
+        context.lineTo(x + (tail - y) * .22, tail);
+        context.stroke();
+      } else if (fraction >= .56) {
+        const ripple = (fraction - .56) / .44;
+        context.strokeStyle = LagoonLight.rgba([200, 237, 244], rain * (1 - ripple) * .76);
+        context.beginPath();
+        context.ellipse(x, y + ripple * 2.4, 1 + 11 * ripple, .48 + ripple * 2.1, 0, 0, Math.PI * 2);
+        context.stroke();
+      }
+    }
+    context.restore();
+  }
+
+  paint(context, hour, seconds, weather, still = false) {
     const [gain, lift, top, horizon] = this.palette(hour);
+    const cloud = weather?.cloud ?? 0;
+    const rain = weather?.rain ?? 0;
+    const surface = weather?.surface ?? rain;
     const { waterline, moon, sun } = this.settings;
     const solar = this.orbital(hour, sun);
     const lunar = this.orbital(hour, moon);
+    for (const body of [solar, lunar]) {
+      if (body) body.strength *= 1 - cloud * .78;
+    }
     context.save();
     context.globalCompositeOperation = "multiply";
-    context.fillStyle = LagoonLight.rgba(gain);
+    context.fillStyle = LagoonLight.rgba(gain.map((value, i) => value * (1 - cloud * [.27, .23, .15][i])));
     context.fillRect(0, 0, this.width, 320);
     context.globalCompositeOperation = "screen";
     context.fillStyle = LagoonLight.rgba(lift);
@@ -160,7 +205,7 @@ class LagoonLight {
     context.save();
     context.beginPath();
     for (let x = 0; x < this.width; x += 3) {
-      const [crest, slope] = this.wave(x + 1, seconds);
+      const [crest, slope] = this.wave(x + 1, seconds, surface);
       crests.push([x, crest, slope]);
       context.rect(x, 0, 3, Math.round(crest));
     }
@@ -170,6 +215,26 @@ class LagoonLight {
     sky.addColorStop(1, LagoonLight.rgba(horizon));
     context.fillStyle = sky;
     context.fillRect(0, 0, this.width, this.fishTop);
+    if (cloud > 0) {
+      const veil = context.createLinearGradient(0, 0, 0, waterline);
+      veil.addColorStop(0, LagoonLight.rgba([33, 54, 75], cloud * .87));
+      veil.addColorStop(1, LagoonLight.rgba([128, 150, 166], cloud * .80));
+      context.fillStyle = veil;
+      context.fillRect(0, 0, this.width, waterline + 7);
+      this.clouds(context, seconds, cloud * (1 - .25 * rain));
+    }
+    if (weather?.phase === "fog" || weather?.phase === "mist") {
+      const mist = context.createLinearGradient(0, 0, 0, waterline);
+      mist.addColorStop(0, "rgba(192,202,206,.08)");
+      mist.addColorStop(1, LagoonLight.rgba([202, 212, 214], weather.phase === "fog" ? .75 : .38));
+      context.fillStyle = mist;
+      context.fillRect(0, 0, this.width, waterline + 5);
+    }
+    const flash = (weather?.thunder ?? (rain > .75)) && !still ? Math.max(0, 1 - Math.abs(seconds % 12.7 - 7.1) / .15) : 0;
+    if (flash > 0) {
+      context.fillStyle = LagoonLight.rgba([219, 232, 250], flash * .24);
+      context.fillRect(0, 0, this.width, waterline + 7);
+    }
     if (lunar) {
       this.stars.forEach(([x, y], i) => {
         context.fillStyle = LagoonLight.rgba([211, 228, 249],
@@ -195,9 +260,19 @@ class LagoonLight {
           LagoonLight.rgba([255, 235 + Math.round(14 * glow), 179], .99 * strength));
       }
     }
+    const solids = Math.max(weather?.snow ?? 0, weather?.ice ?? 0);
+    if (solids > 0) {
+      const icy = (weather.ice ?? 0) > 0;
+      for (let i = 0; i < 10 + 32 * solids; i++) {
+        const x = (73 * i + (icy ? 1 : 4) * Math.sin(seconds + i) + seconds * 2) % this.width;
+        const y = (i * 13 + seconds * (icy ? 48 : 9 + i % 4)) % (waterline + 5);
+        LagoonLight.disk(context, x, y, icy ? .85 : .65 + (i % 3) * .28, "rgba(224,237,244,.82)");
+      }
+    }
     context.restore();
     const moonIsBrighter = (lunar?.strength ?? 0) > (solar?.strength ?? 0);
     this.waterEdge(context, crests, (moonIsBrighter ? lunar : solar) ?? { x: 0, strength: 0 }, moonIsBrighter);
+    if (rain > 0) this.rainOnWater(context, seconds, rain, surface);
     if (solar) this.sandCaustics(context, solar, seconds);
     context.restore();
   }

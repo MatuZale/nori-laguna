@@ -7,6 +7,7 @@
   <title>Nori · Akwarium ewolucyjne</title>
   <link rel="stylesheet" href="/style.css">
   <script src="/swiatlo.js" defer></script>
+  <script src="/ryby.js" defer></script>
   <script src="/app.js" defer></script>
 </head>
 <body>
@@ -17,6 +18,7 @@
         <h1>Nori · Akwarium ewolucyjne</h1>
       </div>
       <div class="mast-actions">
+        <a id="display-link" href="/hdmi">Panel HDMI</a>
         <a href="?widok=akwarium">Widok ekranowy</a>
         <button id="invite" type="button" disabled hidden>Zaproś Matuzale</button>
         <button class="primary" id="feed" disabled>Nakarm teraz</button>
@@ -39,6 +41,25 @@
             <span id="visit-label" role="status">Matuzale poza akwarium</span>
             <span id="visit-reactions" class="muted"></span>
             <a href="/wizyty.csv" download>Dziennik wizyt</a>
+          </div>
+          <div id="weather-panel" class="weather-panel" hidden>
+            <label>Pogoda
+              <select id="weather-mode">
+                <option value="auto">Automatyczna</option>
+                <option value="station">Pogoda na dworze · Trójmiasto</option>
+                <option value="clear">Bezchmurnie</option>
+                <option value="cloudy">Lekkie zachmurzenie</option>
+                <option value="rain">Deszcz</option>
+                <option value="snow">Śnieg</option>
+                <option value="storm">Burza</option>
+              </select>
+            </label>
+            <div class="weather-readings">
+              <strong id="weather-phase"></strong>
+              <span id="station-observation" hidden><a href="https://aviationweather.gov/data/metar/?id=EPGD" target="_blank" rel="noreferrer">Gdańsk-Rębiechowo · EPGD</a><span id="station-details"></span></span>
+              <span id="weather-metrics" class="muted"></span>
+              <span id="weather-error" role="alert"></span>
+            </div>
           </div>
         </section>
         <section class="panel generations" aria-labelledby="generations-title">
@@ -65,9 +86,25 @@
         </section>
       </div>
       <div class="column">
+        <section class="panel monitor" aria-labelledby="monitor-title">
+          <div class="section-head"><h2 id="monitor-title">Zapis akwarium</h2><button id="checkpoint" type="button" disabled>Zapisz teraz</button></div>
+          <p id="storage-state" role="status">Oczekiwanie na połączenie</p>
+          <dl class="monitor-readings">
+            <div><dt>Ostatni zapis</dt><dd id="storage-last">—</dd></div>
+            <div><dt id="storage-next-label">Następny autozapis</dt><dd id="storage-next">—</dd></div>
+          </dl>
+          <p class="muted" id="storage-interval"></p>
+        </section>
+        <section class="panel hdmi-weather" hidden>
+          <h2>Pogoda nad akwarium</h2>
+          <strong id="hdmi-weather-name">—</strong>
+          <p id="hdmi-weather-source" class="muted"></p>
+          <p id="hdmi-weather-counts"></p>
+        </section>
         <section class="panel lineage" aria-labelledby="lineage-title">
           <h2 id="lineage-title">Obserwacja ryby</h2>
           <label class="fish-picker">Żywe ryby <select id="fish-select"><option value="">Wybierz rybę</option></select></label>
+          <canvas id="fish-portrait" width="600" height="226" role="img" aria-label="Zbliżenie obserwowanej ryby" hidden></canvas>
           <div id="fish-info" class="fish-info"><p class="muted">Możesz też kliknąć rybę w akwarium.</p></div>
           <section id="place-memory" aria-labelledby="memory-title" hidden>
             <h3 id="memory-title">Pamięć żerowisk</h3>
@@ -93,7 +130,7 @@
             <summary>Połączenia wybranej ryby</summary>
             <div class="table-wrap">
               <table>
-                <thead><tr><th scope="col">Połączenie</th><th scope="col">Przy narodzinach</th><th id="network-when" scope="col">Teraz</th></tr></thead>
+                <thead><tr><th scope="col">Połączenie</th><th id="network-baseline" scope="col">Przy narodzinach</th><th id="network-when" scope="col">Teraz</th></tr></thead>
                 <tbody id="network-links"></tbody>
               </table>
             </div>

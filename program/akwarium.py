@@ -17,7 +17,10 @@ from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
+from http.client import HTTPException
 
+import stacja
+from body import BODY_TRAITS, complete_traits
 from ecosystem import DEATH_CAUSES
 from model import Aquarium, DEMO_DAY_SECONDS, TRAITS, WARSAW
 from network import BASE_LINKS, from_offsets
@@ -26,11 +29,13 @@ ROOT = Path(__file__).resolve().parent
 DEMO_START = datetime(2026, 1, 2, 17, tzinfo=WARSAW).timestamp()
 STEP = 0.10
 LIVE_CHECKPOINT = 3600
+WEATHER_CHECKPOINT = 300
 DEMO_CHECKPOINT = 4
 CHECKPOINT_RETRY = 4
 STATIC = {
     "/": ("index.html", "text/html; charset=utf-8"),
     "/app.js": ("app.js", "text/javascript; charset=utf-8"),
+    "/ryby.js": ("ryby.js", "text/javascript; charset=utf-8"),
     "/swiatlo.js": ("swiatlo.js", "text/javascript; charset=utf-8"),
     "/style.css": ("style.css", "text/css; charset=utf-8"),
     "/nori.json": ("nori.json", "application/json; charset=utf-8"),
@@ -59,10 +64,14 @@ class Store:
         try:
             self.db = sqlite3.connect(path, check_same_thread=False)
             self.db.execute("PRAGMA journal_mode = WAL")
+            self.db.execute("PRAGMA synchronous = FULL")
+            if sys.platform == "darwin":
+                self.db.execute("PRAGMA fullfsync = ON")
             self.db.execute("PRAGMA wal_autocheckpoint = 128")
             self.db.execute("PRAGMA journal_size_limit = 1048576")
             self.db.executescript("""
                 CREATE TABLE IF NOT EXISTS snapshot (id INTEGER PRIMARY KEY, body TEXT NOT NULL);
+                CREATE TABLE IF NOT EXISTS checkpoint (id INTEGER PRIMARY KEY, saved_at REAL NOT NULL, reason TEXT NOT NULL);
                 CREATE TABLE IF NOT EXISTS births (id INTEGER PRIMARY KEY, body TEXT NOT NULL);
                 CREATE TABLE IF NOT EXISTS deaths (id INTEGER PRIMARY KEY, body TEXT NOT NULL);
                 CREATE TABLE IF NOT EXISTS visits (id INTEGER PRIMARY KEY, body TEXT NOT NULL);
@@ -71,6 +80,9 @@ class Store:
                 );
                 CREATE UNIQUE INDEX IF NOT EXISTS automatic_feeding_per_day ON feedings(day) WHERE automatic = 1;
             """)
+            row = self.db.execute("SELECT saved_at, reason FROM checkpoint WHERE id=1").fetchone()
+            self.last_save = {"at": row[0], "reason": row[1]} if row else None
+            self.restored_at = self.last_save["at"] if self.last_save else None
         except Exception:
             if hasattr(self, "db"):
                 self.db.close()
@@ -81,7 +93,8 @@ class Store:
         row = self.db.execute("SELECT body FROM snapshot WHERE id = 1").fetchone()
         return json.loads(row[0]) if row else None
 
-    def save(self, aquarium):
+    def save(self, aquarium, reason="auto"):
+        saved_at = time.time()
         with self.db:
             for kind, record in aquarium.events:
                 if kind == "birth":
@@ -98,6 +111,9 @@ class Store:
                     raise ValueError("Nieznane zdarzenie akwarium.")
             self.db.execute("INSERT INTO snapshot VALUES (1, ?) ON CONFLICT(id) DO UPDATE SET body=excluded.body",
                             (encode(aquarium.data),))
+            self.db.execute("INSERT INTO checkpoint VALUES (1, ?, ?) ON CONFLICT(id) DO UPDATE "
+                            "SET saved_at=excluded.saved_at, reason=excluded.reason", (saved_at, reason))
+        self.last_save = {"at": saved_at, "reason": reason}
         aquarium.events.clear()
 
     def birth(self, identifier):
@@ -112,7 +128,7 @@ class Store:
             record["death"] = json.loads(row[1])
         return record
 
-    def csv(self):
+    def csv(self, *, body_traits=False):
         stream = io.StringIO(newline="")
         writer = csv.writer(stream, delimiter=";")
         writer.writerow([
@@ -120,6 +136,7 @@ class Store:
             "odcień", "długość", "ogon", "wzór", "ciekawość", "stadność", "odchylenia_wag_sieci", "mutacje",
             "imię", "sylwetka", "neurony", "połączenia_i_wagi", "wagi_przejęte_po_uczeniu",
             "śmiałość", "śmierć", "przyczyna", "posiłki", "zużyta_energia",
+            *(["wysokość_ciała", "wysokość_płetwy_grzbietowej"] if body_traits else []),
         ])
         rows = self.db.execute("SELECT births.body, deaths.body FROM births LEFT JOIN deaths USING (id) ORDER BY id")
         for body, death_body in rows:
@@ -129,14 +146,20 @@ class Store:
             network = item.get("network") or from_offsets(item["weights"])
             values = {(a, b): weight for a, b, weight in network["links"]}
             offsets = [values[(a, b)] - base if (a, b) in values else None for a, b, base in BASE_LINKS]
+            measurements = []
+            if body_traits:
+                traits = complete_traits(item["traits"])
+                measurements = [round(traits[key], 4) for key in BODY_TRAITS]
             writer.writerow([
                 item["id"], *parents, item["generation"],
                 {"founder": "założyciel", "pair": "para", "bank": "rezerwa"}[item["source"]],
                 item["at"], *[round(item["traits"][key], 4) for key in TRAITS[:-1]],
                 encode(offsets), encode(item["mutations"]), item.get("name"), item.get("sprite"),
                 encode(network["nodes"]), encode(network["links"]), encode(item.get("inherited_learning", [])),
-                item["traits"].get("boldness"), death.get("at"), DEATH_CAUSES.get(death.get("cause")),
-                death.get("meals"), death.get("spent"),
+                item["traits"].get("boldness"), death.get("at"),
+                "wyczerpanie we wzburzonej wodzie" if death.get("cause") == "exhaustion" and "weather_work" in death
+                else DEATH_CAUSES.get(death.get("cause")),
+                death.get("meals"), death.get("spent"), *measurements,
             ])
         return stream.getvalue().encode("utf-8-sig")
 
@@ -162,34 +185,85 @@ class Simulation:
         self.lock = threading.Lock()
         self.stop = threading.Event()
         self.problem = False
+        self.last_attempt = time.monotonic()
+        self.interval = (DEMO_CHECKPOINT if aquarium.mode == "demo" else
+                         WEATHER_CHECKPOINT if aquarium.weather_demo else LIVE_CHECKPOINT)
         self.thread = threading.Thread(target=self._loop, name="akwarium", daemon=True)
+        self.station_wake = threading.Event()
+        self.station_error = False
+        self.station_thread = threading.Thread(target=self._station_loop, name="stacja-EPGD", daemon=True)
+
+    def start(self):
+        self.thread.start()
+        if self.aquarium.weather_demo:
+            self.station_thread.start()
+
+    def _station_loop(self):
+        due = 0.0
+        while not self.stop.is_set():
+            self.station_wake.clear()
+            with self.lock:
+                active = self.aquarium.data["weather"]["mode"] == "station"
+            if active and time.monotonic() >= due:
+                try:
+                    report = stacja.fetch()
+                    if not stacja.fresh(report, time.time()):
+                        raise ValueError("Brak świeżego pomiaru.")
+                    with self.lock:
+                        weather = self.aquarium.data["weather"]
+                        if report["at"] >= weather.get("observation", {}).get("at", 0):
+                            weather["observation"] = report
+                        self.station_error = False
+                    interval = stacja.REFRESH
+                except (OSError, ValueError, HTTPException):
+                    with self.lock:
+                        self.station_error = True
+                    interval = stacja.RETRY
+                due = time.monotonic() + interval
+            if not self.stop.is_set():
+                self.station_wake.wait(max(.1, due - time.monotonic()) if active else None)
 
     def _loop(self):
         previous = time.monotonic()
-        saved_at = previous
-        checkpoint = DEMO_CHECKPOINT if self.aquarium.mode == "demo" else LIVE_CHECKPOINT
         while not self.stop.wait(STEP):
             now = time.monotonic()
             seconds = min(0.45, now - previous)
             previous = now
             with self.lock:
                 self.aquarium.advance(seconds, time.time())
-                if now - saved_at >= (CHECKPOINT_RETRY if self.problem else checkpoint):
+                life_event = self.aquarium.mode == "live" and self.aquarium.weather_demo and bool(self.aquarium.events)
+                due = now - self.last_attempt >= (CHECKPOINT_RETRY if self.problem else self.interval)
+                if due or (life_event and not self.problem):
                     try:
-                        self.store.save(self.aquarium)
-                        self.problem = False
-                    except sqlite3.Error as error:
-                        if not self.problem:
-                            print("Błąd zapisu danych akwarium: " + str(error), file=sys.stderr, flush=True)
-                        self.problem = True
-                    saved_at = now
+                        self._save("event" if life_event else "auto")
+                    except sqlite3.Error:
+                        pass  # The failed transaction is retried with all pending events.
+
+    def _save(self, reason):
+        self.last_attempt = time.monotonic()
+        try:
+            self.store.save(self.aquarium, reason)
+        except sqlite3.Error as error:
+            if not self.problem:
+                print("Błąd zapisu danych akwarium: " + str(error), file=sys.stderr, flush=True)
+            self.problem = True
+            raise
+        self.problem = False
+
+    def _storage(self):
+        remaining = max(0, self.last_attempt + (CHECKPOINT_RETRY if self.problem else self.interval) - time.monotonic())
+        return {"ok": not self.problem, "last": self.store.last_save, "interval": self.interval,
+                "next_at": time.time() + remaining, "restored_at": self.store.restored_at}
 
     def view(self, selected=None, *, panel=False):
         with self.lock:
             view = self.aquarium.view()
+            if view.get("weather", {}).get("station"):
+                view["weather"]["station"]["retrying"] = self.station_error
             if len(view["cohorts"]) > 11:
                 view["cohorts"] = [view["cohorts"][0], *view["cohorts"][-10:]]
             view["storage_ok"] = not self.problem
+            view["storage"] = self._storage()
             if selected is not None:
                 view["network"] = self.aquarium.network_view(selected)
             if panel:
@@ -209,6 +283,8 @@ class Simulation:
                         record = dict(event)
                     elif kind == "death" and record is not None:
                         record["death"] = event
+            if record and self.aquarium.weather_demo:
+                record = {**record, "traits": complete_traits(dict(record["traits"]))}
             return record
 
     def screen(self):
@@ -217,16 +293,19 @@ class Simulation:
 
     def csv(self):
         with self.lock:
-            self.store.save(self.aquarium)
-            return self.store.csv()
+            self._save("export")
+            return self.store.csv(body_traits=self.aquarium.weather_demo)
 
     def visits_csv(self):
         with self.lock:
-            self.store.save(self.aquarium)
+            self._save("export")
             return self.store.visits_csv()
 
     def change(self, operation, values):
         with self.lock:
+            if operation == "save":
+                self._save("manual")
+                return self._storage()
             old_state = deepcopy(self.aquarium.data)
             old_events = list(self.aquarium.events)
             try:
@@ -235,10 +314,13 @@ class Simulation:
                     result = dict(self.aquarium.settings)
                 elif operation == "feed":
                     result = self.aquarium.feed(automatic=False)
+                elif operation == "weather":
+                    result = self.aquarium.set_weather(values.get("mode") if isinstance(values, dict) else None)
                 else:
                     result = self.aquarium.request_visit()
-                self.store.save(self.aquarium)
-                self.problem = False
+                self._save(operation)
+                if operation == "weather":
+                    self.station_wake.set()
                 return result
             except (ValueError, sqlite3.Error):
                 self.aquarium.data = old_state
@@ -247,15 +329,18 @@ class Simulation:
 
     def close(self):
         self.stop.set()
+        self.station_wake.set()
         if self.thread.is_alive():
             self.thread.join()
-        self.store.save(self.aquarium)
+        if self.station_thread.is_alive():
+            self.station_thread.join()
+        self._save("shutdown")
 
 
 def get_route(simulation, target):
     parsed = urlsplit(target)
-    if parsed.path in STATIC:
-        filename, content_type = STATIC[parsed.path]
+    if parsed.path in STATIC or parsed.path == "/hdmi":
+        filename, content_type = STATIC["/" if parsed.path == "/hdmi" else parsed.path]
         return 200, content_type, (ROOT / "web" / filename).read_bytes(), {}
     if parsed.path == "/api/state":
         query = parse_qs(parsed.query)
@@ -321,7 +406,8 @@ class AquariumHandler(BaseHTTPRequestHandler):
         if origin is not None and origin != "http://" + self.headers.get("Host", ""):
             self.respond(json_response(403, {"error": "Otwórz panel na adresie serwera akwarium."}))
             return
-        operation = {"/api/settings": "settings", "/api/feed": "feed", "/api/visit": "visit"}.get(self.path)
+        operation = {"/api/settings": "settings", "/api/feed": "feed", "/api/visit": "visit",
+                     "/api/weather": "weather", "/api/save": "save"}.get(self.path)
         if operation is None:
             self.respond(json_response(404, {"error": "Brak takiej operacji."}))
             return
@@ -375,6 +461,10 @@ def stop_on_signal(_signal, _frame):
 def main():
     parser = argparse.ArgumentParser(description="Akwarium z dziedzicznymi sieciami neuronowymi.")
     parser.add_argument("--demo", action="store_true", help="Doba testowa trwa 22 sekundy i ma osobny plik danych.")
+    parser.add_argument("--weather-demo", action="store_true", help="Przyspieszone demo pogody z osobnym zapisem.")
+    parser.add_argument("--weather-station", action="store_true", help="Pogoda ze stacji Gdańsk-Rębiechowo (EPGD).")
+    parser.add_argument("--learning", choices=("dynamic", "fixed"), default="dynamic",
+                        help="Uczenie w trakcie życia w demo pogody. Mutacje zachodzą w obu wariantach.")
     parser.add_argument("--simulate-days", type=int, metavar="N", help="Przebiegnij N dób testowych i wypisz wyniki.")
     parser.add_argument("--seed", type=int, default=54027, help="Ziarno losowania przy tworzeniu nowej populacji.")
     parser.add_argument("--state", type=Path, help="Ścieżka do bazy SQLite.")
@@ -385,6 +475,11 @@ def main():
     parser.add_argument("--tft-hz", type=int, default=8_000_000, help="Zegar SPI sterownika TFT, do 8 MHz.")
     parser.add_argument("--tft-rotate", action="store_true", help="Obróć ekran TFT o 180°.")
     args = parser.parse_args()
+    weather_enabled = args.weather_demo or args.weather_station
+    if weather_enabled and args.simulate_days is not None:
+        parser.error("Próby wielu dób z pogodą uruchamia badania_pogody.py.")
+    if args.learning == "fixed" and not weather_enabled:
+        parser.error("Wybór uczenia jest dostępny w akwarium z pogodą.")
     if args.simulate_days is not None:
         if args.simulate_days < 1:
             parser.error("Liczba dób testowych musi być dodatnia.")
@@ -392,13 +487,22 @@ def main():
         return 0
     if args.tft_fps < 1 or not 1 <= args.tft_hz <= 8_000_000:
         parser.error("Podaj dodatnie odświeżanie oraz zegar SPI w zakresie do 8 MHz.")
-    mode = "demo" if args.demo else "live"
-    path = args.state or ROOT / "dane" / ("nori-ekosystem-test.sqlite3" if args.demo else "nori-ekosystem.sqlite3")
+    mode = "demo" if args.demo or args.weather_demo else "live"
+    if weather_enabled and mode == "demo":
+        filename = f"nori-pogoda-{args.learning}.sqlite3"
+    elif args.weather_station:
+        filename = f"nori-trojmiasto-{args.learning}.sqlite3"
+    else:
+        filename = "nori-ekosystem-test.sqlite3" if args.demo else "nori-ekosystem.sqlite3"
+    path = args.state or ROOT / "dane" / filename
     store = None
     try:
         store = Store(path)
-        aquarium = Aquarium(mode, args.seed, DEMO_START if args.demo else time.time(), store.load())
-        store.save(aquarium)
+        aquarium = Aquarium(mode, args.seed, DEMO_START if mode == "demo" else time.time(), store.load(),
+                            weather_demo=weather_enabled, learning=args.learning)
+        if args.weather_station:
+            aquarium.set_weather("station")
+        store.save(aquarium, "startup")
         simulation = Simulation(aquarium, store)
         signal.signal(signal.SIGTERM, stop_on_signal)
         with ExitStack() as resources:
@@ -422,8 +526,8 @@ def main():
                 display = DisplayLoop(shield, simulation.screen, args.tft_fps, display_failed)
             server.timeout = 0.25
             host, port = server.server_address
-            print(f"Panel: http://{host}:{port}   Tryb: {'testowy' if args.demo else 'zegar rzeczywisty'}", flush=True)
-            simulation.thread.start()
+            print(f"Panel: http://{host}:{port}   Tryb: {'testowy' if mode == 'demo' else 'zegar rzeczywisty'}", flush=True)
+            simulation.start()
             try:
                 if display is not None:
                     display.thread.start()

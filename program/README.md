@@ -37,6 +37,48 @@ ssh -N -L 8765:127.0.0.1:8765 uzytkownik@adres-pi
 
 Po zestawieniu tunelu otwórz ten sam adres `http://127.0.0.1:8765/` na swoim komputerze.
 
+## Demo pogody na Macu
+
+Uruchom poniższe polecenia z katalogu głównego kopii projektu w dwóch oknach Terminala.
+
+```sh
+python3 program/akwarium.py --weather-demo --port 8776
+python3 program/akwarium.py --weather-demo --learning fixed --port 8777
+```
+
+Otwórz [akwarium z uczeniem](http://127.0.0.1:8776/) i [akwarium z zamrożonymi wagami](http://127.0.0.1:8777/). Pod sceną wybierz pogodę ze stacji, automatyczne fronty albo jeden stan na czas obserwacji. „W głębi” liczy ryby w dolnej trzeciej części wody poza zamkiem. „W zamku” liczy ryby już w środku. Każdy wariant wznawia swój zapis w `program/dane/`. Do nowej populacji użyj `--state` z nową ścieżką i opcjonalnie `--seed`.
+
+Kliknij rybę, żeby w zbliżeniu obserwować ogon, płetwy piersiowe, obrót i chwytanie okrucha. Sylwetka, długość ogona, płetwa grzbietowa, pigment i wzór wynikają z dziedziczonych cech. Wysokie ciało i płetwa ułatwiają ciasny skręt w tym modelu, a smukłe ciało zmniejsza koszt pływania. Ruch pyska i pokryw skrzelowych wyzwala pobranie okrucha przy pysku. W rodowodzie widać mutacje i wysiłek ryby. Starsze zapisy otrzymują brakujące dwie cechy budowy na podstawie zachowanych proporcji rodziny.
+
+Każda z ośmiu ryb założycielskich ma pięć neuronów i 46 połączeń. Ciekawość, stadność, śmiałość, zwrotność ciała i wysiłek trafiają do indywidualnej sieci. W panelu „Połączenia wybranej ryby” można śledzić, jak zmieniają się ich wagi. Przy rozrodzie para przekazuje cechy i wagi, a mutacja może dodać połączenie lub neuron. W wariancie pogodowym limity wynoszą 9 neuronów i 72 połączenia. W kontroli `fixed` działa mutacja przy narodzinach. Ryby konkurują o ograniczoną porcję, wydają energię na pływanie i rozród, a po śmierci pozostaje wpis w rodowodzie.
+
+### Pogoda na dworze w Trójmieście
+
+Wybór „Pogoda na dworze · Trójmiasto” włącza odczyt METAR z lotniska Gdańsk-Rębiechowo (EPGD). Program co 10 minut pobiera przez HTTPS obserwację bez klucza API. Chmury wpływają na światło, deszcz tworzy krople i kręgi, wiatr wzburza powierzchnię również przy suchej pogodzie. Opad śniegu i zgłoszona burza mają własny obraz. W tym trybie wschód i zachód słońca są liczone dla stacji według rzeczywistej daty. Karmienie i wiek w przyspieszonym demie nadal biegną według zegara akwarium. [Obserwacje EPGD](https://aviationweather.gov/data/metar/?id=EPGD) · [API Aviation Weather Center](https://aviationweather.gov/data/api/) · [Obliczenia położenia Słońca](https://gml.noaa.gov/grad/solcalc/solareqns.PDF).
+
+Godzina pomiaru pod sceną jest w czasie polskim. Po nieudanym odczycie program ponawia próbę co dwie minuty. Ostatni pomiar działa do dwóch godzin od obserwacji. Po jego wygaśnięciu albo przy starcie bez pomiaru uruchamia się automatyczna pogoda z demo. Słońce, chmury i burze zmieniają się samoczynnie i wpływają na zachowanie ryb, a panel pokazuje „pogoda symulowana”. Po odebraniu świeżego pomiaru akwarium samo wraca do warunków z Rębiechowa. Żeby od razu obejrzeć płatki lub błyski, wybierz pod akwarium „Śnieg” albo „Burza”.
+
+Ta kopia programu obsługuje także rzeczywisty zegar na Pi z ekranem Waveshare. Uruchomienie `python3 program/akwarium.py --weather-station --display tft` zakłada osobną populację w `program/dane/nori-trojmiasto-dynamic.sqlite3`. Na Macu dodanie `--weather-station` do `--weather-demo` uruchamia od razu pogodę z Trójmiasta. Szczegółowe zbliżenie ryby działa w panelu przeglądarkowym.
+
+### Dwa ekrany i zapis po utracie zasilania
+
+Wariant na Pi uruchamia `bash instaluj.sh --dwa-ekrany` w katalogu tej paczki. Mały Waveshare podłączony przez SPI rysuje samą lagunę. Klatki ryb pochodzą z tego samego rysunku co w przeglądarce. Panel na HDMI czyta pogodę, liczbę ryb, pokolenia, narodziny, zgony i potwierdzony czas zapisu z tej samej usługi. Na Macu dostępny jest [podgląd panelu HDMI](http://127.0.0.1:8776/hdmi).
+
+Na Raspberry Pi OS Desktop po wejściu do sesji graficznej pomocnik obserwuje złącza HDMI. Po podłączeniu monitora otwiera własne okno Chromium, a po odłączeniu je zamyka. Na Raspberry Pi OS Lite panel rysuje SDL przez KMS. Do działania wystarcza usługa uruchamiana po starcie Pi. W obu wariantach odłączenie HDMI pozwala akwarium dalej pracować na TFT. To lokalny kandydat sprawdzony na Macu. Próba z rzeczywistym kablem HDMI i tym wydaniem na Pi jest do wykonania.
+
+Wariant dwuekranowy używa `~/akwarium-pi/dane/nori-trojmiasto-dynamic.sqlite3`. Przy pierwszej instalacji tworzy własną populację. Klasyczne akwarium ma osobną bazę `nori-ekosystem.sqlite3`. Każde następne uruchomienie tego samego wariantu wznawia jego stan.
+
+Autozapis pogodowego akwarium na Pi następuje co 5 minut czasu rzeczywistego oraz przy narodzinach, zgonie i karmieniu. W przyspieszonym demie okres wynosi 4 sekundy. Ręczne „Zapisz teraz”, zmiana ustawień i prawidłowe zamknięcie również zapisują stan. SQLite zatwierdza w jednej transakcji ryby, ich wagi, pamięć, zdarzenia, pogodę i czas zapisu. Panel pokazuje godzinę dopiero po zatwierdzeniu. Po błędzie próba ponawia się po 4 sekundach. Nagłe odłączenie przy sprawnym nośniku przywraca ostatni zatwierdzony stan. W pogodowym trybie czasu rzeczywistego zwykły ruch i uczenie od tamtej chwili mogą obejmować do 5 minut.
+
+### Porównanie uczenia
+
+Powtarzalna próba bez okna uruchamia osiem parowanych ziaren w czterech wariantach. Każda kombinacja osobno przechodzi 30 modelowych dób. Druga część sprawdza te same wagi po treningu z burzami i przy spokojnej wodzie na nowym ustawieniu ryb.
+
+```sh
+mkdir -p program/dane
+python3 program/badania_pogody.py > program/dane/wyniki-fenotypu.json
+```
+
 ## Nasz Waveshare TFT 480 × 320
 
 Sterownik obsługuje **Waveshare 4inch TFT Touch Shield z ILI9486 i dwoma rejestrami 74HC4094**, używany dotąd z Uno. Obraz idzie bezpośrednio do SPI0 i regulacja nocna steruje podświetleniem przez PWM. Sterownik zachowuje ramkowanie z firmware’u Uno. Pakiet korzysta z połączenia przewodami pomiędzy złączami shielda i 40-pinowym złączem Raspberry Pi.
@@ -74,7 +116,7 @@ Zatrzymaj próbę przez Ctrl+C i uruchom `python3 akwarium.py --display tft`. Po
 
 Automatyczne karmienie zapisuje się raz na datę lokalną. Jeśli program wystartuje po wybranej godzinie i tego dnia jeszcze nie karmił, od razu poda dzisiejszą porcję. Rozwój ryb postępuje podczas pracy programu. Próba i tryb rzeczywisty zapisują osobne akwaria w `dane/nori-ekosystem-test.sqlite3` i `dane/nori-ekosystem.sqlite3`. Starszy zapis można otworzyć osobno przez `--state` z jego ścieżką.
 
-W trybie rzeczywistym autosave **co godzinę nadpisuje jedną migawkę SQLite**. W próbie zapis odbywa się co cztery sekundy. Dodatkowy zapis następuje przy zwykłym zamknięciu, ręcznej zmianie ustawień i karmieniu z panelu. Program zapisuje położenie, aktywność sieci i oczekujące zdarzenia w jednej transakcji. Przy nagłej utracie zasilania przywraca ostatni udany zapis. Rodowód i dziennik zdarzeń zachowują historię w osobnych tabelach. SQLite ogranicza rozmiar pomocniczego dziennika po checkpointach.
+W klasycznym trybie rzeczywistym autozapis co godzinę nadpisuje jedną migawkę SQLite. Wariant pogodowy stosuje pięciominutowy odstęp opisany w sekcji „Dwa ekrany i zapis po utracie zasilania”. Rodowód i dziennik zdarzeń zachowują historię w osobnych tabelach.
 
 ### Uruchamianie po włączeniu Pi
 

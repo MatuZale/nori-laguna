@@ -8,7 +8,10 @@ const form = field("#settings");
 const save = field("#save");
 const feed = field("#feed");
 const invite = field("#invite");
+const weatherMode = field("#weather-mode");
 const fishSelect = field("#fish-select");
+const portrait = field("#fish-portrait");
+const portraitContext = portrait.getContext("2d");
 const width = 720;
 const height = 330;
 const motions = new Map();
@@ -16,7 +19,16 @@ const positions = new Map();
 const coloredFrames = new Map();
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const displayOnly = new URLSearchParams(location.search).get("widok") === "akwarium";
+const dashboard = location.pathname === "/hdmi";
+const checkpoint = field("#checkpoint");
+let manualSave = false;
 document.body.classList.toggle("display-only", displayOnly);
+document.body.classList.toggle("dashboard", dashboard);
+if (dashboard) {
+  const link = field("#display-link");
+  link.textContent = "Pełny panel";
+  link.href = "/";
+}
 const spriteSheet = new Image();
 spriteSheet.src = "/nori.png";
 const lagoon = new Image();
@@ -50,13 +62,32 @@ let previousNetwork = "";
 let saving = false;
 let feeding = false;
 let inviting = false;
+let detailedTank = false;
+
+function resizeTank() {
+  const density = detailedTank ? Math.min(2, Math.max(1, Math.ceil(tank.clientWidth * devicePixelRatio / 480))) : 1;
+  if (tank.width !== 480 * density) {
+    tank.width = 480 * density;
+    tank.height = 320 * density;
+  }
+}
+new ResizeObserver(resizeTank).observe(tank);
 
 const names = {
   hue: "Kolor", length: "Długość ciała", tail: "Wielkość ogona",
   pattern: "Wzór", curiosity: "Ciekawość", schooling: "Stadność", boldness: "Śmiałość",
+  body_depth: "Wysokość ciała", fin_span: "Wysokość płetwy grzbietowej",
 };
 const sources = { founder: "ryba założycielska", pair: "para w akwarium", bank: "rezerwa genów" };
 const deathCauses = { age: "starość", hunger: "głód", exhaustion: "wyczerpanie przy rekinie" };
+const weatherLabels = { clear: "Bezchmurnie", cloudy: "Lekkie zachmurzenie", storm: "Burza",
+  no_significant_cloud: "Brak istotnego zachmurzenia", broken: "Duże zachmurzenie", overcast: "Całkowite zachmurzenie",
+  rain: "Deszcz", drizzle: "Mżawka", snow: "Śnieg", sleet: "Deszcz ze śniegiem", ice: "Opad lodowy",
+  freezing_rain: "Marznący deszcz", freezing_drizzle: "Marznąca mżawka", blowing_snow: "Zamieć śnieżna",
+  precip: "Opad o nieokreślonym rodzaju", fog: "Mgła", mist: "Zamglenie", near_storm: "Burza w pobliżu stacji",
+  unknown_sky: "Brak danych o zachmurzeniu" };
+const stationTime = new Intl.DateTimeFormat("pl-PL", { timeZone: "Europe/Warsaw",
+  day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 const percent = value => Math.round(value * 100) + "%";
 const energySpent = value => value.toLocaleString("pl-PL", { maximumFractionDigits: 2 });
 const degree = value => Math.round(value * 359) + "°";
@@ -64,7 +95,10 @@ const formatTrait = (key, value) => key === "hue" ? degree(value) : percent(valu
 const fishName = fish => fish.name ? fish.name + " · #" + fish.id : "#" + fish.id;
 const nodeLabels = { "-6": "Ucieczka", "-5": "Zagrożenie", "-4": "Głód", "-3": "Pokarm", "-2": "Głód × pokarm", "-1": "Sąsiedzi",
   "0": "Eksploracja", "1": "Żerowanie", "2": "Ławica" };
-const neuronName = id => nodeLabels[id] || "Neuron " + id;
+const weatherNodes = { "-5": "Wzburzenie wody", "-6": "Zejście głębiej", "-7": "Dostęp do zamku", "-8": "Kryjówka",
+  "-9": "Ciekawość", "-10": "Stadność", "-11": "Śmiałość", "-12": "Wysiłek ruchu", "-13": "Zwrotność ciała" };
+const neuronName = id => (state?.weather && weatherNodes[id]) || nodeLabels[id] || "Neuron " + id;
+const deathCause = cause => state?.weather && cause === "exhaustion" ? "wyczerpanie we wzburzonej wodzie" : deathCauses[cause];
 const shortTime = iso => {
   const [date, clock] = iso.split("T");
   return date.slice(8, 10) + "." + date.slice(5, 7) + " · " + clock.slice(0, 5);
@@ -198,7 +232,7 @@ function updateDeaths() {
     previousDeaths = latest;
     field("#recent-deaths").replaceChildren(...state.recent_deaths.slice(0, 5).map(item => {
       const li = element("li");
-      const button = element("button", fishName(item) + " · G" + item.generation + " · " + deathCauses[item.cause]);
+      const button = element("button", fishName(item) + " · G" + item.generation + " · " + deathCause(item.cause));
       button.addEventListener("click", () => chooseFish(item.id));
       li.append(button);
       return li;
@@ -210,6 +244,11 @@ function updateDeaths() {
 }
 
 function updateVisit() {
+  field(".visit-status").hidden = Boolean(state.weather);
+  if (state.weather) {
+    invite.hidden = true;
+    return;
+  }
   const active = state.visitor.active;
   const summary = active || state.visitor.last;
   field(".visit-status").dataset.active = String(Boolean(active));
@@ -223,7 +262,37 @@ function updateVisit() {
 }
 
 function updatePanel() {
-  setText(field("#mode"), state.mode === "demo" ? "Tryb testowy · doba w 22 sekundy" : "Czas rzeczywisty · Europe/Warsaw");
+  const weather = state.weather;
+  setText(field("#mode"), weather ? (state.mode === "demo" ? "Demo pogody · doba w 22 sekundy · " : "Czas rzeczywisty · ")
+    + (weather.learning === "fixed" ? "zamrożone wagi za życia" : "uczenie włączone")
+    : state.mode === "demo" ? "Tryb testowy · doba w 22 sekundy" : "Czas rzeczywisty · Europe/Warsaw");
+  field("#weather-panel").hidden = !weather;
+  field(".hdmi-weather").hidden = !dashboard || !weather;
+  if (weather) {
+    if (!weatherMode.disabled) weatherMode.value = weather.mode;
+    setText(field("#weather-phase"), weatherLabels[weather.phase]);
+    const station = weather.station;
+    field("#station-observation").hidden = !station;
+    if (station) {
+      const notes = [];
+      if (!station.fresh) notes.push("pogoda symulowana");
+      if (station.at != null) notes.push((station.fresh ? "pomiar " : "ostatni pomiar ") + stationTime.format(station.at * 1000));
+      if (station.temp != null) notes.push(station.temp.toLocaleString("pl-PL") + " °C");
+      if (station.wind_kt != null) notes.push("wiatr " + Math.round(station.wind_kt * 1.852) + " km/h");
+      if (station.retrying) notes.push("ponawianie połączenia");
+      else if (!station.at) notes.push("pobieranie obserwacji");
+      setText(field("#station-details"), notes.length ? " · " + notes.join(" · ") : "");
+    }
+    setText(field("#weather-metrics"), "W głębi " + weather.deep + " · W zamku "
+      + weather.inside + "/" + weather.capacity + " · Okruchy " + state.food.length);
+    if (dashboard) {
+      setText(field("#hdmi-weather-name"), weatherLabels[weather.phase]);
+      setText(field("#hdmi-weather-source"), station ? field("#station-observation").textContent
+        : weather.mode === "auto" ? "Automatyczna pogoda w symulacji" : "Pogoda ustawiona ręcznie");
+      setText(field("#hdmi-weather-counts"), field("#weather-metrics").textContent);
+    }
+  }
+  updateStorage(state.storage);
   setText(field("#population"), state.population);
   setText(field("#present"), state.present === state.population ? "" : "W kadrze " + state.present);
   setText(field("#bounds"), state.bounds.join("–"));
@@ -241,16 +310,46 @@ function updatePanel() {
     fillSettings(state.settings);
     initialized = true;
     const first = state.fish.find(fish => fish.visible);
-    if (first) chooseFish(first.id);
+    if (first && !dashboard) chooseFish(first.id);
   }
-  updateCohorts();
-  updateBirthLists();
-  updateDeaths();
-  updateVisit();
-  updateSelectedStatus();
-  updateNetwork();
+  if (!dashboard) {
+    updateCohorts();
+    updateBirthLists();
+    updateDeaths();
+    updateVisit();
+    updateSelectedStatus();
+    updateNetwork();
+  }
   if (!state.storage_ok) message("Błąd zapisu. Akwarium ponawia próbę.", true);
 }
+
+const savedTime = new Intl.DateTimeFormat("pl-PL", { timeZone: "Europe/Warsaw", day: "2-digit", month: "2-digit",
+  hour: "2-digit", minute: "2-digit", second: "2-digit" });
+function updateStorage(storage) {
+  if (!storage) return;
+  const status = field("#storage-state");
+  status.classList.toggle("storage-error", !storage.ok);
+  setText(status, storage.ok ? "Zapis działa" : "Błąd zapisu · ponawianie");
+  setText(field("#storage-last"), storage.last ? savedTime.format(storage.last.at * 1000) : "Brak zapisu");
+  setText(field("#storage-next-label"), storage.ok ? "Następny autozapis" : "Kolejna próba");
+  setText(field("#storage-next"), savedTime.format(Math.round(storage.next_at) * 1000));
+  const interval = storage.interval >= 60 ? storage.interval / 60 + " min" : storage.interval + " s";
+  setText(field("#storage-interval"), "Autozapis co " + interval + " czasu rzeczywistego.");
+  checkpoint.disabled = manualSave;
+}
+
+checkpoint.addEventListener("click", async () => {
+  manualSave = true;
+  checkpoint.disabled = true;
+  try {
+    updateStorage(await request("/api/save", {}));
+  } catch (error) {
+    setText(field("#storage-state"), error.message);
+  } finally {
+    manualSave = false;
+    checkpoint.disabled = !state;
+  }
+});
 
 function updateSelectedStatus() {
   if (!selectedRecord) return;
@@ -264,9 +363,10 @@ function updateSelectedStatus() {
         + " · nowość światła " + percent(fish.sign_novelty));
     }
   }
-  if (status) setText(status, fish ? (fish.visible ? fish.action : "Poza akwarium")
+  if (status) setText(status, fish ? (fish.visible || state.weather ? fish.action : "Poza akwarium")
     + " · energia " + percent(fish.energy) + " · posiłki " + fish.meals
     + " · zużyto " + energySpent(fish.spent) + " pkt"
+    + (fish.effort == null ? "" : " · wysiłek " + percent(fish.effort) + " · zwrotność " + percent(fish.agility))
     + (fish.fear > 0.07 ? " · alarm " + percent(fish.fear) : "")
     + " · neurony " + fish.neurons + " · połączenia " + fish.links
     + " · zmienione za życia " + fish.learned : "");
@@ -304,6 +404,7 @@ function updateNetwork() {
     : selectedRecord.death?.network || selectedRecord.network;
   detail.hidden = !data;
   if (!data || !detail.open) return;
+  setText(field("#network-baseline"), state?.weather ? "Waga bazowa" : "Przy narodzinach");
   setText(field("#network-when"), selectedRecord.death ? "Przy śmierci" : "Teraz");
   const signature = selected + "/" + data.links.map(([from, to]) => from + ">" + to).join(",");
   const body = field("#network-links");
@@ -358,7 +459,7 @@ function showFish(record) {
   const info = field("#fish-info");
   info.replaceChildren(title, element("p", parents, "muted"), traits, activity, sign);
   if (record.death) {
-    info.append(element("p", "Zgon · " + deathCauses[record.death.cause] + " · " + shortTime(record.death.at)
+    info.append(element("p", "Zgon · " + deathCause(record.death.cause) + " · " + shortTime(record.death.at)
       + " · posiłki " + record.death.meals + " · zużyto " + energySpent(record.death.spent) + " pkt", "muted"));
   }
   if (rows.length) info.append(element("p", "Nowe mutacje · " + rows.join(" · ")));
@@ -419,10 +520,23 @@ function updateMotions(fish, seconds, now = performance.now()) {
     const phase = old && continuous ? finPhase(old, now) : item.id;
     const turn = old && continuous ? item.heading - old.to.heading : 0;
     const steering = Math.atan2(Math.sin(turn), Math.cos(turn)) / Math.max(.15, delta * .003);
-    const bank = Math.max(-1, Math.min(1, steering));
-    const frequency = 2.2 + .066 * Math.min(105, item.speed ?? 48) + Math.abs(bank) * 1.9;
-    motions.set(item.id, { from, to: item, start: now, duration: interpolationMs, phase, frequency, bank });
+    const rawBank = Math.max(-1, Math.min(1, steering));
+    const art = item.traits.body_depth === undefined ? null : old?.art ?? new LagoonFish(item.traits);
+    const speed = Math.min(105, item.speed ?? 48);
+    const bank = art && old && continuous ? .34 * old.bank + .66 * rawBank : rawBank;
+    const acceleration = old && continuous ? Math.max(0, (speed - old.to.speed) / (delta * .095)) : 0;
+    const burst = Math.min(1, Math.max(acceleration, continuous && old ? old.burst * Math.exp(-delta / 300) : 0));
+    const frequency = art ? (3.4 + speed * .065 + burst * 2.4) * (1.12 - .24 * item.traits.tail)
+      : 2.2 + .066 * speed + Math.abs(bank) * 1.9;
+    const fromTime = old && continuous && !reducedMotion.matches ? motionTime(old, now) : seconds;
+    motions.set(item.id, { from, to: item, start: now, duration: interpolationMs, phase, frequency,
+      bank, burst, art, fromTime, toTime: seconds });
   }
+}
+
+function motionTime(motion, now) {
+  const progress = Math.max(0, Math.min(1, (now - motion.start) / motion.duration));
+  return motion.fromTime + (motion.toTime - motion.fromTime) * progress;
 }
 
 function finPhase(motion, time) {
@@ -701,8 +815,66 @@ function drawSign(sign, board) {
   }
 }
 
+function drawFishPortrait(art, pose, nori) {
+  const x = portrait.width / 2, y = portrait.height * .53, zoom = 3.85;
+  const ratio = zoom / pose.scale;
+  portraitContext.clearRect(0, 0, portrait.width, portrait.height);
+  for (const [foodX, foodY] of state.food) {
+    const px = x + ((nori ? foodX * 480 / width : foodX) - pose.x) * ratio;
+    const py = y + ((nori ? sceneY(foodY) * 320 / height : foodY) - pose.y) * ratio;
+    if (px < -8 || py < -8 || px > portrait.width + 8 || py > portrait.height + 8) continue;
+    LagoonFish.oval(portraitContext, px, py, zoom * 2.2, zoom * 1.87, "#dfa75d");
+    LagoonFish.oval(portraitContext, px - zoom * .44, py - zoom * .79, zoom, zoom * .54, "#ffda8b");
+  }
+  art.draw(portraitContext, { ...pose, x, y, scale: zoom, crumb: pose.crumb && {
+    x: x + (pose.crumb.x - pose.x) * ratio, y: y + (pose.crumb.y - pose.y) * ratio,
+  } });
+}
+
+function drawDetailedFish(motion, position, now, nori) {
+  const fish = motion.to;
+  const still = reducedMotion.matches;
+  const scale = nori ? .60 : .90;
+  if (nori) {
+    position.x *= 480 / width;
+    position.y = sceneY(position.y) * 320 / height;
+    const growth = .54 + .46 * Math.min(1, fish.age / 32);
+    if (lighting) position.y = Math.max(position.y,
+      lighting.fishTop + scale * growth * (motion.art.height + 5 + 6 * motion.art.sail));
+  }
+  const timeSinceMeal = fish.last_bite && !still ? motionTime(motion, now) - fish.last_bite.at : Infinity;
+  const bite = fish.last_bite;
+  const crumb = bite && timeSinceMeal >= -.65 && timeSinceMeal < .17 ? {
+    x: nori ? bite.x * 480 / width : bite.x, y: nori ? sceneY(bite.y) * 320 / height : bite.y,
+  } : null;
+  const pose = { ...position, scale, age: fish.age, phase: still ? 0 : finPhase(motion, now),
+    bank: still ? 0 : motion.bank, effort: fish.effort, timeSinceMeal, crumb,
+    stroke: still ? 0 : .72 + .84 * motion.burst + .38 * Math.abs(motion.bank) };
+  motion.art.draw(context, pose);
+  const radius = scale * motion.art.stretch * (22 + motion.art.tailLength) * (.54 + .46 * Math.min(1, fish.age / 32));
+  positions.set(fish.id, { x: pose.x, y: pose.y, radius });
+  if (fish.id === selected && !displayOnly) {
+    context.strokeStyle = "rgba(191,245,229,.74)";
+    context.lineWidth = .8;
+    context.beginPath();
+    for (const sign of [-1, 1]) {
+      const x = pose.x + sign * (radius * (.54 + .46 * Math.abs(Math.cos(pose.heading))) + 3);
+      context.moveTo(x - sign * 2.5, pose.y - 3.5);
+      context.lineTo(x, pose.y - 3.5);
+      context.lineTo(x, pose.y + 3.5);
+      context.lineTo(x - sign * 2.5, pose.y + 3.5);
+    }
+    context.stroke();
+    drawFishPortrait(motion.art, pose, nori);
+  }
+}
+
 function drawSwimming(motion, now, nori, night) {
   const position = interpolated(motion, now);
+  if (motion.art) {
+    drawDetailedFish(motion, position, now, nori);
+    return;
+  }
   if (nori) {
     position.x = Math.round(position.x * 480 / width);
     position.y = Math.round(sceneY(position.y) * 320 / height);
@@ -726,13 +898,14 @@ function drawFrame(now) {
   const nori = originalScene();
   const sceneWidth = nori ? 480 : width;
   const sceneHeight = nori ? 320 : height;
+  portrait.hidden = displayOnly || !motions.get(selected)?.art;
   context.setTransform(tank.width / sceneWidth, 0, 0, tank.height / sceneHeight, 0, 0);
   context.imageSmoothingEnabled = !nori;
   const drift = Math.min(interpolationMs, Math.max(0, now - sampledAt)) / 1000;
   const seconds = (sampledMotion ?? 0) + drift;
   const clock = state?.clock.slice(11, 19).split(":").map(Number) ?? [12, 0, 0];
-  const hour = (clock[0] + clock[1] / 60 + clock[2] / 3600
-    + drift * (state?.mode === "demo" ? 24 / 22 : 1 / 3600)) % 24;
+  const hour = state?.weather?.sky_hour ?? ((clock[0] + clock[1] / 60 + clock[2] / 3600
+    + drift * (state?.mode === "demo" ? 24 / 22 : 1 / 3600)) % 24);
   const boardNight = state?.billboard?.night ?? (hour >= 22 || hour < 7);
   const night = nori && boardNight && !lighting;
   if (nori) drawHabitat(seconds, night);
@@ -767,7 +940,7 @@ function drawFrame(now) {
       if (!motion.to.hiding) drawSwimming(motion, now, nori, night);
     }
     if (nori && lighting) {
-      lighting.paint(context, hour, reducedMotion.matches ? 0 : seconds);
+      lighting.paint(context, hour, reducedMotion.matches ? 0 : seconds, state.weather, reducedMotion.matches);
       if (state.gulls?.length) {
         lighting.gulls(context, state.gulls, sceneWidth / width, reducedMotion.matches ? 0 : drift,
           state.mode === "demo");
@@ -780,6 +953,7 @@ function drawFrame(now) {
 requestAnimationFrame(draw);
 
 tank.addEventListener("click", event => {
+  if (dashboard) return;
   const box = tank.getBoundingClientRect();
   const w = originalScene() ? 480 : width;
   const h = originalScene() ? 320 : height;
@@ -810,6 +984,21 @@ fishSelect.addEventListener("change", () => {
 });
 
 field("#network-detail").addEventListener("toggle", updateNetwork);
+
+weatherMode.addEventListener("change", async () => {
+  const errorLabel = field("#weather-error");
+  setText(errorLabel, "");
+  weatherMode.disabled = true;
+  try {
+    const result = await request("/api/weather", { mode: weatherMode.value });
+    weatherMode.value = result.mode;
+  } catch (error) {
+    weatherMode.value = state.weather.mode;
+    setText(errorLabel, error.message);
+  } finally {
+    weatherMode.disabled = false;
+  }
+});
 
 form.addEventListener("submit", async event => {
   event.preventDefault();
@@ -858,6 +1047,11 @@ invite.addEventListener("click", async () => {
 async function poll() {
   try {
     state = await request("/api/state?panel=1" + (selected ? "&fish=" + selected : ""));
+    if (detailedTank !== Boolean(state.weather)) {
+      detailedTank = Boolean(state.weather);
+      tank.classList.toggle("weather-fish", detailedTank);
+      resizeTank();
+    }
     if (state.billboard) {
       const text = tankDescription + " Tablica pokazuje liczbę żywych ryb " + state.billboard.population
         + " i najwyższe żywe pokolenie G" + state.billboard.generation + ".";
@@ -869,11 +1063,13 @@ async function poll() {
     feed.disabled = feeding;
   } catch {
     setText(field("#mode"), "Oczekiwanie na połączenie z symulacją");
+    setText(field("#storage-state"), "Brak połączenia z akwarium");
+    checkpoint.disabled = true;
     save.disabled = true;
     feed.disabled = true;
     invite.disabled = true;
   } finally {
-    setTimeout(poll, document.hidden ? 850 : 165);
+    setTimeout(poll, document.hidden ? 850 : dashboard ? 300 : 165);
   }
 }
 
