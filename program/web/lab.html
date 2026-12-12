@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#091c24">
+  <title data-pl="Nori · Laboratorium">Nori · Lab</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/lang.js" defer></script>
+  <script src="/ryby.js" defer></script>
+  <script src="/habitat.js" defer></script>
+  <script src="/lab.js" defer></script>
+</head>
+<body>
+  <main class="page lab">
+    <header class="masthead">
+      <div>
+        <p class="muted" data-pl="Nori Laguna · Laboratorium">Nori Laguna · Lab</p>
+        <h1 data-pl="Dwa akwaria">Two aquariums</h1>
+      </div>
+      <div class="mast-actions">
+        <a href="/" data-pl="Wróć do laguny">Back to the lagoon</a>
+        <div class="switch" role="group" aria-label="Language" data-aria-pl="Język">
+          <button type="button" data-lang="en" lang="en">EN</button>
+          <button type="button" data-lang="pl" lang="pl">PL</button>
+        </div>
+      </div>
+    </header>
+    <p class="muted" data-pl="Oba akwaria zaczynają z tymi samymi rybami. Doświadczenie działa na kopiach, bez zapisu do głównej laguny.">Both tanks start with the same fish. The experiment runs on copies and never writes to the main lagoon.</p>
+    <form id="experiment">
+      <div class="lab-setup">
+        <label data-pl="Populacja początkowa">Starting population
+          <select name="start">
+            <option value="new" data-pl="Nowa z ziarna">New from seed</option>
+            <option value="current" data-pl="Kopia mojej laguny">Copy my lagoon</option>
+          </select>
+        </label>
+        <label data-pl="Ziarno">Seed<input name="seed" type="number" min="0" max="4294967295" value="947" required></label>
+        <label data-pl="Kolejne ziarna">Consecutive seeds
+          <select name="runs"><option>1</option><option>5</option><option>10</option></select>
+        </label>
+        <label data-pl="Doby symulacji">Simulation days<input name="days" type="number" min="1" max="365" value="5" required></label>
+        <button id="run" class="primary" data-pl="Rozpocznij">Run comparison</button>
+        <button id="stop" type="button" data-pl="Zatrzymaj" hidden>Stop</button>
+      </div>
+      <div class="lab-tanks"></div>
+    </form>
+    <div class="lab-bar">
+      <span id="lab-status" role="status" data-pl="Gotowe do porównania">Ready to compare</span>
+      <button id="play" type="button" hidden data-pl="Odtwórz">Play</button>
+      <input id="frame" type="range" min="0" max="44" value="44" hidden aria-label="Replay" data-aria-pl="Powtórka">
+      <output id="elapsed"></output>
+      <button id="download" type="button" hidden data-pl="Pobierz CSV">Download CSV</button>
+    </div>
+    <p class="message" role="alert" id="lab-error"></p>
+    <section class="panel lab-results" hidden>
+      <div class="section-head">
+        <h2 data-pl="Wyniki kolejnych dób">Daily results</h2>
+        <select id="measure" aria-label="Metric" data-aria-pl="Miara">
+          <option value="population" data-pl="Populacja">Population</option>
+          <option value="generation" data-pl="Najwyższe pokolenie">Highest generation</option>
+          <option value="births" data-pl="Narodziny">Births</option>
+          <option value="deaths" data-pl="Zgony">Deaths</option>
+          <option value="meals" data-pl="Posiłki">Meals</option>
+          <option value="energy" data-pl="Średnia energia (%)">Mean energy (%)</option>
+          <option value="deep" data-pl="Czas w dolnej trzeciej (%)">Time in lower third (%)</option>
+          <option value="shoal" data-pl="Wybór ławicy (%)">Shoaling action (%)</option>
+        </select>
+      </div>
+      <p class="muted" id="conditions"></p>
+      <p class="muted" id="sampling" hidden data-pl="Wykres i tabela pokazują średnie. Powtórka przedstawia pierwsze ziarno. Orientacyjny przedział ufności 95% dla różnicy B − A pochodzi z 2000 losowań par akwariów ze zwracaniem. Przy małej próbie może być wąski.">The chart and table show means. Replay shows the first seed. The approximate 95% confidence interval for B − A uses 2,000 paired bootstrap resamples. Small samples can give narrow intervals.</p>
+      <p id="interval" hidden></p>
+      <canvas id="trend" role="img"></canvas>
+      <table id="daily"><thead><tr><th data-pl="Doba">Day</th><th>A</th><th>B</th><th>B − A</th></tr></thead><tbody></tbody></table>
+      <p class="muted" data-pl="Tabela pokazuje ostatnie 5 dób. Plik CSV zawiera wszystkie pomiary dobowe. Kolejna próba zastąpi te wyniki.">The table shows up to five recent days. The CSV includes all daily measurements. The next run replaces these results.</p>
+    </section>
+  </main>
+  <template id="branch">
+    <section class="panel arm">
+      <div class="arm-controls">
+        <h2></h2>
+        <label data-pl="Porcja na rybę">Ration per fish<input name="ration" type="number" min="0.5" max="3" step="0.1" required></label>
+        <label data-pl="Pogoda">Weather<select name="weather">
+          <option value="auto" data-pl="Auto">Auto</option>
+          <option value="clear" data-pl="Słońce">Clear</option>
+          <option value="storm" data-pl="Sztorm">Storm</option>
+          <option value="rain" data-pl="Deszcz">Rain</option>
+          <option value="snow" data-pl="Śnieg">Snow</option>
+          <option value="cloudy" data-pl="Chmury">Cloudy</option>
+        </select></label>
+        <label class="toggle"><input name="ecosystem" type="checkbox" checked><span data-pl="Żywa laguna">Living lagoon</span></label>
+      </div>
+      <canvas class="replay" width="960" height="640" role="img"></canvas>
+      <div class="arm-summary"></div>
+    </section>
+  </template>
+</body>
+</html>

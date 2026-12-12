@@ -19,15 +19,16 @@ const positions = new Map();
 const coloredFrames = new Map();
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const displayOnly = new URLSearchParams(location.search).get("widok") === "akwarium";
-const dashboard = location.pathname === "/hdmi";
+const watching = document.body.classList.contains("watch");
+const dashboard = watching || location.pathname === "/hdmi";
 const checkpoint = field("#checkpoint");
 let manualSave = false;
 document.body.classList.toggle("display-only", displayOnly);
 document.body.classList.toggle("dashboard", dashboard);
-if (dashboard) {
+if (dashboard && !watching) {
   const link = field("#display-link");
-  link.textContent = "Pełny panel";
-  link.href = "/";
+  link.textContent = t("Full panel", "Pełny panel");
+  link.href = "/?lang=" + language;
 }
 const spriteSheet = new Image();
 spriteSheet.src = "/nori.png";
@@ -75,33 +76,33 @@ function resizeTank() {
 new ResizeObserver(resizeTank).observe(tank);
 
 const names = {
-  hue: "Kolor", length: "Długość ciała", tail: "Wielkość ogona",
-  pattern: "Wzór", curiosity: "Ciekawość", schooling: "Stadność", boldness: "Śmiałość",
-  body_depth: "Wysokość ciała", fin_span: "Wysokość płetwy grzbietowej",
+  hue: t("Hue", "Kolor"), length: t("Body length", "Długość ciała"), tail: t("Tail size", "Wielkość ogona"),
+  pattern: t("Pattern", "Wzór"), curiosity: t("Curiosity", "Ciekawość"), schooling: t("Sociability", "Stadność"), boldness: t("Boldness", "Śmiałość"),
+  body_depth: t("Body depth", "Wysokość ciała"), fin_span: t("Dorsal fin height", "Wysokość płetwy grzbietowej"),
 };
-const sources = { founder: "ryba założycielska", pair: "para w akwarium", bank: "rezerwa genów" };
-const deathCauses = { age: "starość", hunger: "głód", exhaustion: "wyczerpanie przy rekinie" };
-const weatherLabels = { clear: "Bezchmurnie", cloudy: "Lekkie zachmurzenie", storm: "Burza",
-  no_significant_cloud: "Brak istotnego zachmurzenia", broken: "Duże zachmurzenie", overcast: "Całkowite zachmurzenie",
-  rain: "Deszcz", drizzle: "Mżawka", snow: "Śnieg", sleet: "Deszcz ze śniegiem", ice: "Opad lodowy",
-  freezing_rain: "Marznący deszcz", freezing_drizzle: "Marznąca mżawka", blowing_snow: "Zamieć śnieżna",
-  precip: "Opad o nieokreślonym rodzaju", fog: "Mgła", mist: "Zamglenie", near_storm: "Burza w pobliżu stacji",
-  unknown_sky: "Brak danych o zachmurzeniu" };
-const stationTime = new Intl.DateTimeFormat("pl-PL", { timeZone: "Europe/Warsaw",
+const sources = { founder: t("founder", "ryba założycielska"), pair: t("pair in the tank", "para w akwarium"), bank: t("gene bank", "rezerwa genów") };
+const deathCauses = { age: t("old age", "starość"), hunger: t("starvation", "głód"), exhaustion: t("exhaustion near the shark", "wyczerpanie przy rekinie") };
+const weatherLabels = { clear: t("Clear", "Bezchmurnie"), cloudy: t("Partly cloudy", "Lekkie zachmurzenie"), storm: t("Storm", "Burza"),
+  no_significant_cloud: t("No significant clouds", "Brak istotnego zachmurzenia"), broken: t("Mostly cloudy", "Duże zachmurzenie"), overcast: t("Overcast", "Całkowite zachmurzenie"),
+  rain: t("Rain", "Deszcz"), drizzle: t("Drizzle", "Mżawka"), snow: t("Snow", "Śnieg"), sleet: t("Sleet", "Deszcz ze śniegiem"), ice: t("Ice pellets", "Opad lodowy"),
+  freezing_rain: t("Freezing rain", "Marznący deszcz"), freezing_drizzle: t("Freezing drizzle", "Marznąca mżawka"), blowing_snow: t("Blowing snow", "Zamieć śnieżna"),
+  precip: t("Precipitation", "Opad o nieokreślonym rodzaju"), fog: t("Fog", "Mgła"), mist: t("Mist", "Zamglenie"), near_storm: t("Storm near the station", "Burza w pobliżu stacji"),
+  unknown_sky: t("Cloud cover unavailable", "Brak danych o zachmurzeniu") };
+const stationTime = new Intl.DateTimeFormat(locale, { timeZone: "Europe/Warsaw",
   day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 const percent = value => Math.round(value * 100) + "%";
-const energySpent = value => value.toLocaleString("pl-PL", { maximumFractionDigits: 2 });
+const energySpent = value => value.toLocaleString(locale, { maximumFractionDigits: 2 });
 const degree = value => Math.round(value * 359) + "°";
 const formatTrait = (key, value) => key === "hue" ? degree(value) : percent(value);
 const fishName = fish => fish.name ? fish.name + " · #" + fish.id : "#" + fish.id;
-const nodeLabels = { "-6": "Ucieczka", "-5": "Zagrożenie", "-4": "Głód", "-3": "Pokarm", "-2": "Głód × pokarm", "-1": "Sąsiedzi",
-  "0": "Eksploracja", "1": "Żerowanie", "2": "Ławica" };
-const weatherNodes = { "-5": "Wzburzenie wody", "-6": "Zejście głębiej", "-7": "Dostęp do zamku", "-8": "Kryjówka",
-  "-9": "Ciekawość", "-10": "Stadność", "-11": "Śmiałość", "-12": "Wysiłek ruchu",
-  "-13": "Zwrotność ciała", "-14": "Bliskość Matuzale", "-15": "Odpoczynek", "-16": "Zryw", "-17": "Obserwacja",
-  "-18": "Potrzeba odpoczynku", "-19": "Pobudzenie po posiłku", "-20": "Zainteresowanie", "-21": "Spłoszenie" };
+const nodeLabels = { "-6": t("Escape", "Ucieczka"), "-5": t("Threat", "Zagrożenie"), "-4": t("Hunger", "Głód"), "-3": t("Food", "Pokarm"), "-2": t("Hunger × food", "Głód × pokarm"), "-1": t("Neighbours", "Sąsiedzi"),
+  "0": t("Exploration", "Eksploracja"), "1": t("Foraging", "Żerowanie"), "2": t("Shoal", "Ławica") };
+const weatherNodes = { "-5": t("Turbulence", "Wzburzenie wody"), "-6": t("Dive", "Zejście głębiej"), "-7": t("Castle access", "Dostęp do zamku"), "-8": t("Shelter", "Kryjówka"),
+  "-9": t("Curiosity", "Ciekawość"), "-10": t("Sociability", "Stadność"), "-11": t("Boldness", "Śmiałość"), "-12": t("Effort", "Wysiłek ruchu"),
+  "-13": t("Agility", "Zwrotność ciała"), "-14": t("Matuzale proximity", "Bliskość Matuzale"), "-15": t("Rest", "Odpoczynek"), "-16": t("Burst", "Zryw"), "-17": t("Observation", "Obserwacja"),
+  "-18": t("Recovery", "Potrzeba odpoczynku"), "-19": t("Post-meal excitement", "Pobudzenie po posiłku"), "-20": t("Interest", "Zainteresowanie"), "-21": t("Startle", "Spłoszenie") };
 const neuronName = id => (state?.weather && weatherNodes[id]) || nodeLabels[id] || "Neuron " + id;
-const deathCause = cause => state?.weather && cause === "exhaustion" ? "wyczerpanie we wzburzonej wodzie" : deathCauses[cause];
+const deathCause = cause => state?.weather && cause === "exhaustion" ? t("exhaustion in rough water", "wyczerpanie we wzburzonej wodzie") : deathCauses[cause];
 const shortTime = iso => {
   const [date, clock] = iso.split("T");
   return date.slice(8, 10) + "." + date.slice(5, 7) + " · " + clock.slice(0, 5);
@@ -126,12 +127,13 @@ function message(text, error = false) {
 }
 
 async function request(path, body) {
+  if (watching && body !== undefined) throw new Error(t("View only", "Tylko podgląd"));
   const options = body === undefined ? {} : {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
   };
   const response = await fetch(path, { ...options, cache: "no-store" });
   const result = await response.json();
-  if (!response.ok) throw new Error(result.error || "Serwer nie odpowiedział.");
+  if (!response.ok) throw new Error(translated(result.error) || t("No response from server.", "Serwer nie odpowiedział."));
   return result;
 }
 
@@ -166,7 +168,7 @@ Promise.all([request("/nori.json"), spriteSheet.decode()]).then(([data]) => {
   nightSprites = nightCopy(spriteSheet);
   artwork = data;
 }).catch(() => {
-  message("Nie udało się wczytać oryginalnych rysunków Nori.", true);
+  message(t("Could not load Nori artwork.", "Nie udało się wczytać oryginalnych rysunków Nori."), true);
 });
 Promise.all([request("/laguna.json"), currents.decode(), lagoon.decode(), beams.decode()]).then(([data]) => {
   nightCurrents = nightCopy(currents);
@@ -191,11 +193,18 @@ Promise.all([request("/laguna.json"), currents.decode(), lagoon.decode(), beams.
     }
   }
 }).catch(() => {
-  message("Nie udało się wczytać grafiki laguny.", true);
+  message(t("Could not load lagoon artwork.", "Nie udało się wczytać grafiki laguny."), true);
 });
 
 function fillSettings(settings) {
-  Object.entries(settings).forEach(([name, value]) => { form.elements.namedItem(name).value = value; });
+  const eco = field("#eco-settings");
+  eco.hidden = eco.disabled = !Object.hasOwn(settings, "ecosystem");
+  for (const [name, value] of Object.entries(settings)) {
+    const input = form.elements.namedItem(name);
+    if (!input) continue;
+    if (input.type === "checkbox") input.checked = value;
+    else input.value = value;
+  }
 }
 
 function updateCohorts() {
@@ -207,7 +216,7 @@ function updateCohorts() {
     row.append(...[
       "G" + cohort.generation, cohort.count, percent(cohort.curiosity),
       percent(cohort.schooling), percent(cohort.length), percent(cohort.tail),
-      cohort.neurons.toLocaleString("pl-PL"),
+      cohort.neurons.toLocaleString(locale),
     ].map(value => element("td", value)));
     return row;
   }));
@@ -217,11 +226,11 @@ function updateBirthLists() {
   const options = state.fish.map(fish => fish.id + ":" + fish.visible).join(",");
   if (previousOptions !== options) {
     previousOptions = options;
-    const placeholder = element("option", "Wybierz rybę");
+    const placeholder = element("option", t("Choose a fish", "Wybierz rybę"));
     placeholder.value = "";
     fishSelect.replaceChildren(placeholder, ...state.fish.map(fish => {
       const option = element("option", fishName(fish) + " · G" + fish.generation
-        + (fish.visible ? "" : " · poza akwarium"));
+        + (fish.visible ? "" : t(" · out of view", " · poza akwarium")));
       option.value = fish.id;
       return option;
     }));
@@ -233,8 +242,8 @@ function updateBirthLists() {
   const records = state.recent.slice(0, 5).map(item => {
     const li = element("li");
     const changed = Object.keys(item.mutations).length;
-    const label = "#" + item.id + " · G" + item.generation + (changed ? " · mutacje " + changed : "")
-      + (item.source === "bank" ? " · z rezerwy" : "");
+    const label = "#" + item.id + " · G" + item.generation + (changed ? t(" · mutations ", " · mutacje ") + changed : "")
+      + (item.source === "bank" ? t(" · gene bank", " · z rezerwy") : "");
     const button = element("button", label);
     button.addEventListener("click", () => chooseFish(item.id));
     li.append(button);
@@ -264,11 +273,11 @@ function updateVisit() {
   const active = state.visitor.active;
   const summary = active || state.visitor.last;
   field(".visit-status").dataset.active = String(Boolean(active));
-  setText(field("#visit-label"), active ? "Matuzale w akwarium" : "Matuzale poza akwarium");
-  const label = summary ? (active ? "Wizyta " : "Poprzednia wizyta ") + summary.id : "";
-  const reactions = !summary ? "" : " · zauważyły " + summary.seen + (state.weather
-    ? " · schodziły głębiej " + summary.fled + " · kierowały się do zamku " + summary.hid
-    : " · uciekały " + summary.fled + " · jadły " + summary.ate);
+  setText(field("#visit-label"), active ? t("Matuzale is here", "Matuzale w akwarium") : t("Matuzale is away", "Matuzale poza akwarium"));
+  const label = summary ? (active ? t("Visit ", "Wizyta ") : t("Last visit ", "Poprzednia wizyta ")) + summary.id : "";
+  const reactions = !summary ? "" : t(" · noticed ", " · zauważyły ") + summary.seen + (state.weather
+    ? t(" · dived ", " · schodziły głębiej ") + summary.fled + t(" · headed to the castle ", " · kierowały się do zamku ") + summary.hid
+    : t(" · fled ", " · uciekały ") + summary.fled + t(" · ate ", " · jadły ") + summary.ate);
   setText(field("#visit-reactions"), label + reactions);
   invite.hidden = !state.weather && state.mode !== "demo";
   invite.disabled = inviting || Boolean(active);
@@ -276,9 +285,10 @@ function updateVisit() {
 
 function updatePanel() {
   const weather = state.weather;
-  setText(field("#mode"), weather ? (state.mode === "demo" ? "Demo pogody · doba w 22 sekundy · " : "Czas rzeczywisty · ")
-    + (weather.learning === "fixed" ? "zamrożone wagi za życia" : "uczenie włączone")
-    : state.mode === "demo" ? "Tryb testowy · doba w 22 sekundy" : "Czas rzeczywisty · Europe/Warsaw");
+  describeHabitat(state);
+  setText(field("#mode"), weather ? (state.mode === "demo" ? t("Weather demo · 22 seconds per day · ", "Demo pogody · doba w 22 sekundy · ") : t("Real time · ", "Czas rzeczywisty · "))
+    + (weather.learning === "fixed" ? t("weights frozen", "zamrożone wagi za życia") : t("learning enabled", "uczenie włączone"))
+    : state.mode === "demo" ? t("Demo · 22 seconds per day", "Tryb testowy · doba w 22 sekundy") : t("Real time · Europe/Warsaw", "Czas rzeczywisty · Europe/Warsaw"));
   field("#weather-panel").hidden = !weather;
   field(".hdmi-weather").hidden = !dashboard || !weather;
   if (weather) {
@@ -288,26 +298,26 @@ function updatePanel() {
     field("#station-observation").hidden = !station;
     if (station) {
       const notes = [];
-      if (!station.fresh) notes.push("pogoda symulowana");
-      if (station.at != null) notes.push((station.fresh ? "pomiar " : "ostatni pomiar ") + stationTime.format(station.at * 1000));
-      if (station.temp != null) notes.push(station.temp.toLocaleString("pl-PL") + " °C");
-      if (station.wind_kt != null) notes.push("wiatr " + Math.round(station.wind_kt * 1.852) + " km/h");
-      if (station.retrying) notes.push("ponawianie połączenia");
-      else if (!station.at) notes.push("pobieranie obserwacji");
+      if (!station.fresh) notes.push(t("simulated weather", "pogoda symulowana"));
+      if (station.at != null) notes.push((station.fresh ? t("observation ", "pomiar ") : t("last observation ", "ostatni pomiar ")) + stationTime.format(station.at * 1000));
+      if (station.temp != null) notes.push(station.temp.toLocaleString(locale) + " °C");
+      if (station.wind_kt != null) notes.push(t("wind ", "wiatr ") + Math.round(station.wind_kt * 1.852) + " km/h");
+      if (station.retrying) notes.push(t("reconnecting", "ponawianie połączenia"));
+      else if (!station.at) notes.push(t("fetching observation", "pobieranie obserwacji"));
       setText(field("#station-details"), notes.length ? " · " + notes.join(" · ") : "");
     }
-    setText(field("#weather-metrics"), "W głębi " + weather.deep + " · W zamku "
-      + weather.inside + "/" + weather.capacity + " · Okruchy " + state.food.length);
+    setText(field("#weather-metrics"), t("Deep ", "W głębi ") + weather.deep + t(" · Inside the castle ", " · W zamku ")
+      + weather.inside + "/" + weather.capacity + t(" · Pellets ", " · Okruchy ") + state.food.length);
     if (dashboard) {
       setText(field("#hdmi-weather-name"), weatherLabels[weather.phase]);
       setText(field("#hdmi-weather-source"), station ? field("#station-observation").textContent
-        : weather.mode === "auto" ? "Automatyczna pogoda w symulacji" : "Pogoda ustawiona ręcznie");
+        : weather.mode === "auto" ? t("Automatic simulated weather", "Automatyczna pogoda w symulacji") : t("Manual weather", "Pogoda ustawiona ręcznie"));
       setText(field("#hdmi-weather-counts"), field("#weather-metrics").textContent);
     }
   }
   updateStorage(state.storage);
   setText(field("#population"), state.population);
-  setText(field("#present"), state.present === state.population ? "" : "W kadrze " + state.present);
+  setText(field("#present"), state.present === state.population ? "" : t("In view ", "W kadrze ") + state.present);
   setText(field("#bounds"), state.bounds.join("–"));
   setText(field("#generation"), "G" + state.cohorts.at(-1).generation);
   setText(field("#clock"), shortTime(state.clock));
@@ -320,9 +330,10 @@ function updatePanel() {
   setText(field("#topologies"), state.network_growths);
   setText(field("#inherited-learning"), state.inherited_learning);
   if (!initialized) {
-    fillSettings(state.settings);
+    if (!watching) fillSettings(state.settings);
     initialized = true;
-    const first = state.fish.find(fish => fish.visible);
+    const requested = Number(new URLSearchParams(location.search).get("fish"));
+    const first = state.fish.find(fish => fish.id === requested) || state.fish.find(fish => fish.visible);
     if (first && !dashboard) chooseFish(first.id);
   }
   if (!dashboard) {
@@ -331,23 +342,24 @@ function updatePanel() {
     updateDeaths();
     updateVisit();
     updateSelectedStatus();
+    showFamily(state, selectedRecord);
     updateNetwork();
   }
-  if (!state.storage_ok) message("Błąd zapisu. Akwarium ponawia próbę.", true);
+  if (!state.storage_ok) message(t("Save failed. Retrying.", "Błąd zapisu. Akwarium ponawia próbę."), true);
 }
 
-const savedTime = new Intl.DateTimeFormat("pl-PL", { timeZone: "Europe/Warsaw", day: "2-digit", month: "2-digit",
+const savedTime = new Intl.DateTimeFormat(locale, { timeZone: "Europe/Warsaw", day: "2-digit", month: "2-digit",
   hour: "2-digit", minute: "2-digit", second: "2-digit" });
 function updateStorage(storage) {
   if (!storage) return;
   const status = field("#storage-state");
   status.classList.toggle("storage-error", !storage.ok);
-  setText(status, storage.ok ? "Zapis działa" : "Błąd zapisu · ponawianie");
-  setText(field("#storage-last"), storage.last ? savedTime.format(storage.last.at * 1000) : "Brak zapisu");
-  setText(field("#storage-next-label"), storage.ok ? "Następny autozapis" : "Kolejna próba");
+  setText(status, storage.ok ? t("Saving normally", "Zapis działa") : t("Save error · retrying", "Błąd zapisu · ponawianie"));
+  setText(field("#storage-last"), storage.last ? savedTime.format(storage.last.at * 1000) : t("No save yet", "Brak zapisu"));
+  setText(field("#storage-next-label"), storage.ok ? t("Next autosave", "Następny autozapis") : t("Next attempt", "Kolejna próba"));
   setText(field("#storage-next"), savedTime.format(Math.round(storage.next_at) * 1000));
   const interval = storage.interval >= 60 ? storage.interval / 60 + " min" : storage.interval + " s";
-  setText(field("#storage-interval"), "Autozapis co " + interval + " czasu rzeczywistego.");
+  setText(field("#storage-interval"), t("Autosaves every ", "Autozapis co ") + interval + t(" in real time.", " czasu rzeczywistego."));
   checkpoint.disabled = manualSave;
 }
 
@@ -372,26 +384,26 @@ function updateSelectedStatus() {
   if (familiarity) {
     familiarity.hidden = !fish?.shark_visits_seen;
     if (!familiarity.hidden) {
-      setText(familiarity, "Zauważone wizyty Matuzale " + fish.shark_visits_seen
-        + " · oswojenie " + percent(fish.shark_familiarity));
+      setText(familiarity, t("Matuzale visits noticed ", "Zauważone wizyty Matuzale ") + fish.shark_visits_seen
+        + t(" · familiarity ", " · oswojenie ") + percent(fish.shark_familiarity));
     }
   }
   const sign = field("#sign-observation");
   if (sign) {
     sign.hidden = fish?.sign_visits == null;
     if (!sign.hidden) {
-      setText(sign, "Odwiedziny przy tablicy " + fish.sign_visits
-        + " · nowość światła " + percent(fish.sign_novelty));
+      setText(sign, t("Visits to the sign ", "Odwiedziny przy tablicy ") + fish.sign_visits
+        + t(" · light novelty ", " · nowość światła ") + percent(fish.sign_novelty));
     }
   }
-  if (status) setText(status, fish ? (fish.visible || state.weather ? fish.action : "Poza akwarium")
-    + " · energia " + percent(fish.energy) + " · posiłki " + fish.meals
-    + " · zużyto " + energySpent(fish.spent) + " pkt"
-    + (fish.effort == null ? "" : " · wysiłek " + percent(fish.effort) + " · zwrotność " + percent(fish.agility))
-    + (fish.fatigue == null ? "" : " · zmęczenie " + percent(fish.fatigue))
+  if (status) setText(status, fish ? (fish.visible || state.weather ? translated(fish.action) : t("Out of view", "Poza akwarium"))
+    + t(" · energy ", " · energia ") + percent(fish.energy) + t(" · meals ", " · posiłki ") + fish.meals
+    + t(" · spent ", " · zużyto ") + energySpent(fish.spent) + t(" pts", " pkt")
+    + (fish.effort == null ? "" : t(" · effort ", " · wysiłek ") + percent(fish.effort) + t(" · agility ", " · zwrotność ") + percent(fish.agility))
+    + (fish.fatigue == null ? "" : t(" · fatigue ", " · zmęczenie ") + percent(fish.fatigue))
     + (fish.fear > 0.07 ? " · alarm " + percent(fish.fear) : "")
-    + " · neurony " + fish.neurons + " · połączenia " + fish.links
-    + " · zmienione za życia " + fish.learned : "");
+    + t(" · neurons ", " · neurony ") + fish.neurons + t(" · connections ", " · połączenia ") + fish.links
+    + t(" · changed during life ", " · zmienione za życia ") + fish.learned : "");
 }
 
 function updatePlaceMemory() {
@@ -407,11 +419,11 @@ function updatePlaceMemory() {
     if (bar.value !== value) bar.value = value;
     setText(cell.querySelector("span"), percent(value));
   }
-  const places = ["w górnym lewym", "w górnym środkowym", "w górnym prawym",
-    "w dolnym lewym", "w dolnym środkowym", "w dolnym prawym"];
-  const note = memory.preferred == null ? "Brak utrwalonego żerowiska."
-    : "Najsilniejsze skojarzenie " + places[memory.preferred] + " rejonie."
-      + (memory.recalling && !selectedRecord.death ? " Ryba wraca na zapamiętane żerowisko." : "");
+  const places = [t("upper left", "w górnym lewym"), t("upper middle", "w górnym środkowym"), t("upper right", "w górnym prawym"),
+    t("lower left", "w dolnym lewym"), t("lower middle", "w dolnym środkowym"), t("lower right", "w dolnym prawym")];
+  const note = memory.preferred == null ? t("No remembered feeding spots yet.", "Brak utrwalonego żerowiska.")
+    : t("Strongest association · ", "Najsilniejsze skojarzenie ") + places[memory.preferred] + t(" region.", " rejonie.")
+      + (memory.recalling && !selectedRecord.death ? t(" Returning to a remembered spot.", " Ryba wraca na zapamiętane żerowisko.") : "");
   setText(field("#memory-note"), note);
 }
 
@@ -426,8 +438,8 @@ function updateNetwork() {
     : selectedRecord.death?.network || selectedRecord.network;
   detail.hidden = !data;
   if (!data || !detail.open) return;
-  setText(field("#network-baseline"), state?.weather ? "Waga bazowa" : "Przy narodzinach");
-  setText(field("#network-when"), selectedRecord.death ? "Przy śmierci" : "Teraz");
+  setText(field("#network-baseline"), state?.weather ? t("Base weight", "Waga bazowa") : t("At birth", "Przy narodzinach"));
+  setText(field("#network-when"), selectedRecord.death ? t("At death", "Przy śmierci") : t("Now", "Teraz"));
   const signature = selected + "/" + data.links.map(([from, to]) => from + ">" + to).join(",");
   const body = field("#network-links");
   if (signature !== previousNetwork) {
@@ -451,8 +463,8 @@ function showFish(record) {
   selectedRecord = record;
   const title = element("strong", fishName(record) + " · G" + record.generation);
   const parents = record.parents.length
-    ? "Rodzice " + record.parents.map(id => "#" + id).join(" i ") + " · " + sources[record.source]
-    : "Ryba założycielska";
+    ? t("Parents ", "Rodzice ") + record.parents.map(id => "#" + id).join(t(" and ", " i ")) + " · " + sources[record.source]
+    : t("Founder", "Ryba założycielska");
   const traits = element("p", undefined, "fish-traits");
   for (const [key, name] of Object.entries(names)) {
     if (record.traits[key] !== undefined) traits.append(element("span", name + " " + formatTrait(key, record.traits[key])));
@@ -470,32 +482,32 @@ function showFish(record) {
         return neuronName(changes[0]) + " → " + neuronName(changes[1])
           + " (" + changes[2].toFixed(2) + " → " + changes[3].toFixed(2) + ")";
       }
-      return "Połączenie " + changes[0] + " " + changes[1].toFixed(2) + " → " + changes[2].toFixed(2);
+      return t("Connection ", "Połączenie ") + changes[0] + " " + changes[1].toFixed(2) + " → " + changes[2].toFixed(2);
     }
     if (name === "topology") {
       if (changes.kind === "neuron") {
-        return "Nowy " + neuronName(changes.node).toLowerCase() + " między „" + neuronName(changes.from)
-          + "” i „" + neuronName(changes.to) + "”";
+        return t("New ", "Nowy ") + neuronName(changes.node).toLowerCase() + t(" between “", " między „") + neuronName(changes.from)
+          + t("” and “", "” i „") + neuronName(changes.to) + "”";
       }
       if (changes.kind === "rewire") {
-        return "Przepięto wejście „" + neuronName(changes.to) + "” z „" + neuronName(changes.old_from)
-          + "” na „" + neuronName(changes.from) + "”";
+        return t("Rewired input “", "Przepięto wejście „") + neuronName(changes.to) + t("” from “", "” z „") + neuronName(changes.old_from)
+          + t("” to “", "” na „") + neuronName(changes.from) + "”";
       }
-      return "Nowe połączenie " + neuronName(changes.from) + " → " + neuronName(changes.to);
+      return t("New connection ", "Nowe połączenie ") + neuronName(changes.from) + " → " + neuronName(changes.to);
     }
     return names[name] + " " + formatTrait(name, changes[0]) + " → " + formatTrait(name, changes[1]);
   });
   const info = field("#fish-info");
   info.replaceChildren(title, element("p", parents, "muted"), traits, activity, sign, familiarity);
   if (record.death) {
-    info.append(element("p", "Zgon · " + deathCause(record.death.cause) + " · " + shortTime(record.death.at)
-      + " · posiłki " + record.death.meals + " · zużyto " + energySpent(record.death.spent) + " pkt", "muted"));
+    info.append(element("p", t("Death · ", "Zgon · ") + deathCause(record.death.cause) + " · " + shortTime(record.death.at)
+      + t(" · meals ", " · posiłki ") + record.death.meals + t(" · spent ", " · zużyto ") + energySpent(record.death.spent) + t(" pts", " pkt"), "muted"));
   }
-  if (rows.length) info.append(element("p", "Nowe mutacje · " + rows.join(" · ")));
+  if (rows.length) info.append(element("p", t("Mutations · ", "Nowe mutacje · ") + rows.join(" · ")));
   if (record.inherited_learning?.length) {
     const ids = [...new Set(record.inherited_learning.map(link => "#" + link[2]))];
-    info.append(element("p", "Wagi zmienione za życia rodziców · " + record.inherited_learning.length
-      + " po " + ids.join(" i "), "muted"));
+    info.append(element("p", t("Weights learned by parents · ", "Wagi zmienione za życia rodziców · ") + record.inherited_learning.length
+      + t(" from ", " po ") + ids.join(t(" and ", " i ")), "muted"));
   }
   updateSelectedStatus();
   updateNetwork();
@@ -504,9 +516,10 @@ function showFish(record) {
 async function chooseFish(identifier) {
   selected = identifier;
   selectedRecord = undefined;
+  showFamily(state, null);
   updateNetwork();
   fishSelect.value = String(identifier);
-  field("#fish-info").replaceChildren(element("p", "Odczyt rodowodu…", "muted"));
+  field("#fish-info").replaceChildren(element("p", t("Loading family history…", "Odczyt rodowodu…"), "muted"));
   try {
     const result = await request("/api/birth?id=" + identifier);
     if (selected === identifier) showFish(result);
@@ -831,6 +844,14 @@ function drawShelter(night) {
 function drawSign(sign, board) {
   const { x, y, w, h, digits } = sign;
   context.drawImage(signSheet, 0, board.night ? h : 0, w, h, x, y, w, h);
+  if (language === "en" && sign.english) {
+    context.fillStyle = board.night ? "#194d43" : "#244144";
+    context.fillRect(x+6, y+4, 57, 7);
+    context.fillStyle = board.night ? "#acf7cc" : "#bfccb3";
+    sign.english.forEach((row, i) => {
+      for (let j=0; j<row.length; j++) if (row[j]==="1") context.fillRect(x+10+j, y+5+i, 1, 1);
+    });
+  }
   for (const [column, number] of [board.population, board.generation].entries()) {
     const text = number > 9999999 ? "9999999+" : String(number);
     const gap = text.length > 4 ? 1 : digits.gap;
@@ -965,6 +986,7 @@ function drawFrame(now) {
     lighting.plankton(context, hour, seconds, state.weather?.surface ?? 0);
   }
   if (state) {
+    if (state.habitat) drawHabitatFood(context, state.habitat, reducedMotion.matches ? 0 : seconds);
     const drawBoard = nori && landscape?.sign && state.billboard && signSheet.complete && signSheet.naturalWidth;
     if (drawBoard && (!lighting || !boardNight)) {
       drawSign(landscape.sign, state.billboard);
@@ -1032,8 +1054,9 @@ fishSelect.addEventListener("change", () => {
   else {
     selected = undefined;
     selectedRecord = undefined;
+    showFamily(state, null);
     updateNetwork();
-    field("#fish-info").replaceChildren(element("p", "Możesz też kliknąć rybę w akwarium.", "muted"));
+    field("#fish-info").replaceChildren(element("p", t("You can also select a fish in the tank.", "Możesz też kliknąć rybę w akwarium."), "muted"));
   }
 });
 
@@ -1059,10 +1082,11 @@ form.addEventListener("submit", async event => {
   saving = true;
   save.disabled = true;
   const raw = Object.fromEntries(new FormData(form));
+  if (!field("#eco-settings").disabled) raw.ecosystem = form.elements.ecosystem.checked;
   const settings = { ...raw, target: Number(raw.target), mutation: Number(raw.mutation), ration: Number(raw.ration) };
   try {
     fillSettings(await request("/api/settings", settings));
-    message("Zapisano ustawienia.");
+    message(t("Settings saved.", "Zapisano ustawienia."));
   } catch (error) {
     message(error.message, true);
   } finally {
@@ -1076,7 +1100,7 @@ feed.addEventListener("click", async () => {
   feed.disabled = true;
   try {
     const event = await request("/api/feed", {});
-    message("Dodano " + event.portions + " porcji pokarmu.");
+    message(t("Added ", "Dodano ") + event.portions + t(" pellets.", " porcji pokarmu."));
   } catch (error) {
     message(error.message, true);
   } finally {
@@ -1090,7 +1114,7 @@ invite.addEventListener("click", async () => {
   invite.disabled = true;
   try {
     await request("/api/visit", {});
-    message("Matuzale wpływa do akwarium.");
+    message(t("Matuzale is entering the aquarium.", "Matuzale wpływa do akwarium."));
   } catch (error) {
     message(error.message, true);
   } finally {
@@ -1101,31 +1125,37 @@ invite.addEventListener("click", async () => {
 async function poll() {
   try {
     state = await request("/api/state?panel=1" + (selected ? "&fish=" + selected : ""));
+    document.body.classList.remove("offline");
     if (detailedTank !== Boolean(state.weather)) {
       detailedTank = Boolean(state.weather);
       tank.classList.toggle("weather-fish", detailedTank);
       resizeTank();
     }
     if (state.billboard) {
-      const text = tankDescription + " Tablica pokazuje liczbę żywych ryb " + state.billboard.population
-        + " i najwyższe żywe pokolenie G" + state.billboard.generation + ".";
+      const text = tankDescription + t(" Sign showing living fish ", " Tablica pokazuje liczbę żywych ryb ") + state.billboard.population
+        + t(" and highest living generation G", " i najwyższe żywe pokolenie G") + state.billboard.generation + ".";
       if (tank.getAttribute("aria-label") !== text) tank.setAttribute("aria-label", text);
     }
     const visible = state.fish.filter(fish => fish.visible);
     if (state.shark) visible.push(state.shark);
     updateMotions(visible, state.motion ?? performance.now() / 1000);
     if (!displayOnly) updatePanel();
-    save.disabled = saving;
-    feed.disabled = feeding;
+    save.disabled = watching || saving;
+    feed.disabled = watching || feeding;
+    if (watching) {
+      checkpoint.disabled = true;
+      setText(field("#mode"), t("Live · View only", "Na żywo · Tylko podgląd"));
+    }
   } catch {
-    setText(field("#mode"), "Oczekiwanie na połączenie z symulacją");
-    setText(field("#storage-state"), "Brak połączenia z akwarium");
+    if (watching) document.body.classList.add("offline");
+    setText(field("#mode"), t("Waiting for the simulation", "Oczekiwanie na połączenie z symulacją"));
+    setText(field("#storage-state"), t("Disconnected from the aquarium", "Brak połączenia z akwarium"));
     checkpoint.disabled = true;
     save.disabled = true;
     feed.disabled = true;
     invite.disabled = true;
   } finally {
-    setTimeout(poll, document.hidden ? 850 : dashboard ? 300 : 165);
+    setTimeout(poll, document.hidden ? (watching ? 5000 : 850) : dashboard ? 300 : 165);
   }
 }
 

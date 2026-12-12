@@ -24,6 +24,23 @@ PHASES = {"clear": "Bezchmurnie", "no_significant_cloud": "Brak istotnych chmur"
           "freezing_rain": "Marznący deszcz", "freezing_drizzle": "Marznąca mżawka", "blowing_snow": "Zamieć śnieżna"}
 
 
+ENGLISH = {
+    "Populacja": "Population", "Najwyższe pokolenie": "Highest generation",
+    "Narodziny / zgony": "Births / deaths", "Pogoda": "Weather", "Cykl dobowy": "Day and night",
+    "Temperatura / wiatr": "Temperature / wind", "Źródło pogody": "Weather source",
+    "Symulowana · brak świeżego pomiaru": "Simulated · no fresh observation",
+    "Ostatni pomiar EPGD": "Last EPGD observation", "W głębi / w zamku": "Deep / in castle",
+    "Stan zapisu": "Save status", "Zapis działa": "Saving normally", "Błąd · ponawianie": "Error · retrying",
+    "Ostatni zapis": "Last save", "Następna próba": "Next attempt",
+    "Bezchmurnie": "Clear", "Brak istotnych chmur": "No significant clouds", "Lekkie zachmurzenie": "Partly cloudy",
+    "Duże zachmurzenie": "Mostly cloudy", "Całkowite zachmurzenie": "Overcast", "Śnieg": "Snow",
+    "Deszcz ze śniegiem": "Sleet", "Deszcz": "Rain", "Mżawka": "Drizzle", "Opad lodowy": "Ice pellets",
+    "Mgła": "Fog", "Zamglenie": "Mist", "Burza": "Storm", "Burza w pobliżu": "Storm nearby",
+    "Opad": "Precipitation", "Brak danych o chmurach": "Cloud cover unavailable", "Marznący deszcz": "Freezing rain",
+    "Marznąca mżawka": "Freezing drizzle", "Zamieć śnieżna": "Blowing snow",
+}
+
+
 def connected(root=Path("/sys/class/drm")):
     for path in root.glob("card*-HDMI-*/status"):
         try:
@@ -45,6 +62,7 @@ def stop_browser(process):
 
 
 def desktop(stop):
+    address = URL + "/hdmi" + ("?lang=pl" if os.environ.get("NORI_LANG") == "pl" else "")
     browser = shutil.which("chromium") or shutil.which("chromium-browser")
     if not browser:
         raise RuntimeError("Panel HDMI wymaga Chromium.")
@@ -57,13 +75,13 @@ def desktop(stop):
                     process = None
                 elif process is None or process.poll() is not None:
                     try:
-                        with urlopen(URL + "/hdmi", timeout=2):
+                        with urlopen(address, timeout=2):
                             pass
                     except OSError:
                         stop.wait(2)
                         continue
                     process = subprocess.Popen([browser, "--start-maximized", "--disable-gpu", "--no-first-run",
-                                                "--noerrdialogs", "--user-data-dir=" + profile, URL + "/hdmi"])
+                                                "--noerrdialogs", "--user-data-dir=" + profile, address])
                 stop.wait(3)
         finally:
             stop_browser(process)
@@ -73,7 +91,7 @@ def local_time(timestamp):
     return datetime.fromtimestamp(timestamp, WARSAW).strftime("%d.%m %H:%M:%S") if timestamp else "—"
 
 
-def panel_rows(state):
+def panel_rows(state, language="pl"):
     storage = state["storage"]
     sky = state.get("weather") or {}
     station = sky.get("station") or {}
@@ -93,6 +111,8 @@ def panel_rows(state):
     rows.extend([("Stan zapisu", "Zapis działa" if storage["ok"] else "Błąd · ponawianie"),
                  ("Ostatni zapis", local_time(storage["last"]["at"]) if storage["last"] else "—"),
                  ("Następna próba", local_time(storage["next_at"]))])
+    if language == "en":
+        return [(ENGLISH.get(name, name), ENGLISH.get(value, value)) for name, value in rows]
     return rows
 
 
@@ -104,7 +124,7 @@ def screen_state(state):
     if shark := state.get("shark"):
         visible.append(shark)
     return {"hour": hour, "day_hour": hour, "motion": state["motion"], "weather": sky, "food": state["food"],
-            "ascii_fish": state.get("ascii_fish"),
+            "ascii_fish": state.get("ascii_fish"), "habitat": state.get("habitat"),
             "gulls": state["gulls"], "billboard": state["billboard"],
             "fish": [tuple(f[k] for k in ("id", "sprite", "x", "y", "heading", "age", "traits")) for f in visible],
             "gait": {f["id"]: (f["speed"], f["hiding"]) for f in visible},
@@ -113,6 +133,9 @@ def screen_state(state):
 
 
 def kms(stop, driver="kmsdrm"):
+    language = "pl" if os.environ.get("NORI_LANG") == "pl" else "en"
+    heading = "Nori · Akwarium ewolucyjne" if language == "pl" else "Nori · Evolutionary aquarium"
+    offline = "Oczekiwanie na połączenie z akwarium" if language == "pl" else "Waiting for the aquarium"
     # Raspberry Pi OS Lite has no desktop session. SDL opens the connected DRM output directly.
     while not connected():
         if stop.wait(3):
@@ -142,19 +165,19 @@ def kms(stop, driver="kmsdrm"):
                     pygame.mouse.set_visible(False)
                 pygame.event.pump()
                 canvas.fill("#0a2029")
-                canvas.blit(title.render("Nori · Akwarium ewolucyjne", True, "#e1f3f0"), (28, 16))
+                canvas.blit(title.render(heading, True, "#e1f3f0"), (28, 16))
                 try:
                     with urlopen(URL + "/api/state?panel=1", timeout=2) as reply:
                         state = json.load(reply)
                     frame = scene.render(screen_state(state)).convert("RGB")
                     fish = pygame.image.fromstring(frame.tobytes(), frame.size, "RGB")
                     canvas.blit(pygame.transform.scale(fish, (672, 448)), (28, 84))
-                    for i, (name, reading) in enumerate(panel_rows(state)):
+                    for i, (name, reading) in enumerate(panel_rows(state, language)):
                         y = 75 + i * 51
                         canvas.blit(label.render(name, True, "#a9c5c6"), (730, y))
                         canvas.blit(value.render(reading, True, "#e1f3f0"), (730, y + 18))
                 except (OSError, ValueError):
-                    canvas.blit(value.render("Oczekiwanie na połączenie z akwarium", True, "#edc889"), (28, 94))
+                    canvas.blit(value.render(offline, True, "#edc889"), (28, 94))
                 w, h = screen.get_size()
                 scale = min(w / canvas.get_width(), h / canvas.get_height())
                 size = (round(canvas.get_width() * scale), round(canvas.get_height() * scale))

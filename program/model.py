@@ -9,6 +9,8 @@ from zoneinfo import ZoneInfo
 import behavior
 import body
 import ecosystem
+import habitat
+import profiles
 import weather
 from network import (BASE_LINKS, BURST_ACTION, INSPECT_ACTION, REST_ACTION, activate, adapt, add_escape, add_weather,
                      connect_behavior, connect_traits, expand_weather, from_offsets, inherit_network, learned_edges,
@@ -77,7 +79,12 @@ def parse_settings(raw):
         raise ValueError("Porcja na rybę musi wynosić od 0,5 do 3.")
     if layout not in ("spread", "focused", *FEED_STATIONS):
         raise ValueError("Wybierz sposób i miejsce podawania pokarmu.")
-    return {"target": target, "mutation": mutation, "feed_at": feed_at, "ration": ration, "layout": layout}
+    settings = {"target": target, "mutation": mutation, "feed_at": feed_at, "ration": ration, "layout": layout}
+    if "supply" in raw or "ecosystem" in raw:
+        if raw.get("supply") not in habitat.SUPPLIES or type(raw.get("ecosystem")) is not bool:
+            raise ValueError("Niepoprawne ustawienia ekosystemu.")
+        settings.update(supply=raw["supply"], ecosystem=raw["ecosystem"])
+    return settings
 
 
 def inherit_traits(first, second, chance, random, names=TRAITS):
@@ -121,6 +128,8 @@ class Aquarium:
             if weather_demo and self.data["weather"].setdefault("learning", learning) != learning:
                 raise ValueError("Zapis demo należy do innego wariantu uczenia.")
             if weather_demo:
+                self.settings.setdefault("ecosystem", False)
+                self.settings.setdefault("supply", "steady")
                 residents = [*self.fish, *self.data["bank"]]
                 lineage = self.data["visitor"].get("lineage")
                 if lineage is not None:
@@ -169,7 +178,7 @@ class Aquarium:
                 add_weather(network)
                 self._add(traits, network, self._position(), [], 0, {}, "founder")
             self.data["visitor"] = ecosystem.new_visitor(seed, None, 0.0, mode)
-            self.settings.update(ration=1.8, feed_at="12:00")
+            self.settings.update(ration=1.8, feed_at="12:00", ecosystem=False, supply="steady")
             return
         guest = self.fish[-1]
         guest["life"] *= 2.4
@@ -254,6 +263,8 @@ class Aquarium:
             "action": 0, "fear": 0.0, "hiding": False, "spent": 0.0, "meals": 0, "energy_cause": "hunger",
         }
         self.data["next_id"] += 1
+        if self.weather_demo and len(parents) == 2:
+            fish["first_day"] = profiles.first_day(identifier, parents)
         self.fish.append(fish)
         cohort = self.data["cohorts"].setdefault(str(generation), {
             "count": 0, "length": 0.0, "tail": 0.0, "curiosity": 0.0, "schooling": 0.0, "total_neurons": 0,
@@ -461,7 +472,10 @@ class Aquarium:
         if present is None:
             present, shark = self._present(), self._active_guest()
         # Less underwater contrast dims the food cue under a cloud front.
-        meal, meal_signal = self._nearest(fish, self.data["food"], 225 * (1 - 0.24 * cloud))
+        food = self.data["food"]
+        if self.settings.get("ecosystem") and fish["energy"] < .82:
+            food = food + habitat.available(self.data["habitat"])
+        meal, meal_signal = self._nearest(fish, food, 225 * (1 - 0.24 * cloud))
         neighbor, social_signal = self._nearest(fish, present, SOCIAL_RADIUS)
         if neighbor is shark:
             neighbor, social_signal = None, 0.0
@@ -803,6 +817,8 @@ class Aquarium:
         if self.weather_demo:
             propulsion *= 1 + .48 * clamp((fish["speed"] - 66) / 50, 0.0, 1.0)
         cost = (0.0069 + propulsion) * hours
+        if self.settings.get("ecosystem"):
+            cost *= self.data["habitat"]["metabolism"]
         if not self.weather_demo and fish["action"] == 3 and not fish.get("shelter"):
             cost += 0.0062 * seconds * clamp((fish["speed"] - 60) / 36, 0.0, 1.0)
         fish["energy"] -= cost
@@ -852,21 +868,30 @@ class Aquarium:
                 px, py = mouth_x - pellet["x"], mouth_y - pellet["y"]
                 if px * px + py * py < 169:
                     food.pop(i)
-                    if self.weather_demo:
-                        fish["last_bite"] = {"at": self.data["motion"], "x": pellet["x"], "y": pellet["y"]}
-                    gained = min(0.38, 1.0 - fish["energy"])
-                    fish["energy"] = min(1.0, fish["energy"] + 0.38)
-                    fish["meals"] += 1
-                    if self.learn_places and self.learning != "fixed":
-                        column = min(2, max(0, int(pellet["x"] * 3 / WIDTH)))
-                        row = int(pellet["y"] >= HEIGHT / 2)
-                        observe_place(fish["network"]["place_memory"], row * 3 + column,
-                                      pellet["x"], pellet["y"], True)
-                    if risk > 0.12:
-                        ecosystem.expose(self.data["visitor"], fish, ate=True)
-                    if self.learning != "fixed":
-                        adapt(fish["network"], gained)
                     break
+            else:
+                if not self.settings.get("ecosystem") or fish["energy"] >= .82:
+                    return
+                pellet = habitat.graze(self.data["habitat"], mouth_x, mouth_y)
+                if pellet is None:
+                    return
+            if self.weather_demo:
+                fish["last_bite"] = {"at": self.data["motion"], "x": pellet["x"], "y": pellet["y"]}
+                if "source" in pellet:
+                    fish["last_bite"]["source"] = pellet["source"]
+            nutrition = {"plankton": .16, "plants": .11}.get(pellet.get("source"), .38)
+            gained = min(nutrition, 1.0 - fish["energy"])
+            fish["energy"] = min(1.0, fish["energy"] + nutrition)
+            fish["meals"] += 1
+            if self.learn_places and self.learning != "fixed":
+                column = min(2, max(0, int(pellet["x"] * 3 / WIDTH)))
+                row = int(pellet["y"] >= HEIGHT / 2)
+                observe_place(fish["network"]["place_memory"], row * 3 + column,
+                              pellet["x"], pellet["y"], True)
+            if risk > 0.12:
+                ecosystem.expose(self.data["visitor"], fish, ate=True)
+            if self.learning != "fixed":
+                adapt(fish["network"], gained)
 
     def _remove_dead(self):
         survivors = []
@@ -886,6 +911,7 @@ class Aquarium:
             }
             if self.weather_demo:
                 record["weather_work"] = fish.get("weather_work", 0.0)
+                record["observations"] = profiles.view(fish)
             self.events.append(("death", record))
             self.data["deaths"] += 1
             self.data["death_causes"][cause] += 1
@@ -927,7 +953,9 @@ class Aquarium:
         random = self.random
         if self.weather_demo:
             portion_base = self.settings["target"] if automatic else present_count
-            amount = ceil(portion_base * self.settings["ration"])
+            season = habitat.season_index(self.mode, self.data["hours"], local)
+            factor = habitat.ration_factor(self.settings["supply"], season) if automatic else 1
+            amount = ceil(portion_base * self.settings["ration"] * factor)
             food_lifetime = 17.0
             weather_seed = self.data["weather"]["seed"]
             # Births and different decisions must not change the falling food in a paired trial.
@@ -936,6 +964,7 @@ class Aquarium:
         food = self.data["food"]
         # Repeated manual feeding replaces the oldest portions as the tank fills.
         cap = 4 * MAX_TARGET
+        amount = min(amount, cap)
         del food[:max(0, len(food) + amount - cap)]
         for index in range(amount):
             if self.settings["layout"] == "focused":
@@ -972,8 +1001,23 @@ class Aquarium:
         return {"mode": state["mode"]}
 
     def _turbulence(self, fish, rain):
-        return weather.turbulence(fish["x"], fish["y"], self.data["motion"], rain, HEIGHT, CASTLE_DOOR,
-                                  tucked=fish.get("tucked", False))
+        level = weather.turbulence(fish["x"], fish["y"], self.data["motion"], rain, HEIGHT, CASTLE_DOOR,
+                                   tucked=fish.get("tucked", False))
+        if level and self.settings.get("ecosystem"):
+            level *= 1 - .65 * habitat.cover(fish["x"], fish["y"])
+        return level
+
+    def _grow(self, elapsed, sky, local):
+        if "habitat" not in self.data:
+            self.data["habitat"] = habitat.initialize()
+        season = habitat.season_index(self.mode, self.data["hours"], local)
+        hour = sky.get("sky_hour", local.hour + local.minute / 60 + local.second / 3600)
+        habitat.advance(self.data["habitat"], elapsed, self.data["motion"], season, hour, sky["cloud"])
+
+    def _habitat_view(self):
+        if self.settings.get("ecosystem"):
+            return {"habitat": habitat.view(self.data["habitat"])}
+        return {}
 
     def _castle_count(self, *, inside=False):
         return sum(fish.get("shelter", {}).get("kind") == "castle" and (not inside or fish.get("tucked", False))
@@ -1010,6 +1054,8 @@ class Aquarium:
             sky = weather.forcing(self.data["weather"], now, wall_clock)
             cloud, surface = sky["cloud"], sky["surface"]
             sky_hour = sky.get("sky_hour", sky_hour)
+            if self.settings["ecosystem"]:
+                self._grow(hours, sky, local)
             self._move_food(surface, seconds)
         if visitor["current"] is None and now >= visitor["next"]:
             if not self._begin_visit():
@@ -1037,6 +1083,8 @@ class Aquarium:
                 if not fish.get("shelter"):
                     self._think(fish, near, shark, night, gulls, rain=surface, cloud=cloud, passing=passing)
             self.data["think_after"] = self.data["motion"] + 0.14
+        if self.weather_demo:
+            previous_meals = {fish["id"]: fish["meals"] for fish in self.fish}
         for fish in present:
             if fish is shark:
                 self._spend_and_eat(fish, seconds, hours, None)
@@ -1044,13 +1092,24 @@ class Aquarium:
                 self._shelter_step(fish, seconds, hours, shark, rain=surface)
             else:
                 self._swim(fish, seconds, hours, near, shark, rain=surface)
+        if self.weather_demo:
+            profiles.observe(self.fish, hours, surface, WIDTH, HEIGHT, weather.DEEP_FRACTION,
+                             previous_meals, self.data["motion"])
         self._remove_dead()
         if self.data["hours"] >= self.data["pair_after"]:
             self._reproduce()
             self.data["pair_after"] = self.data["hours"] + 0.9
 
     def configure(self, settings):
-        self.data["settings"] = parse_settings(settings)
+        parsed = parse_settings(settings)
+        if self.weather_demo:
+            for name in ("supply", "ecosystem"):
+                parsed.setdefault(name, self.settings[name])
+            if parsed["ecosystem"]:
+                self._grow(0, weather.forcing(self.data["weather"], self.data["motion"]), self.local_time())
+        elif "ecosystem" in parsed:
+            raise ValueError("Ekosystem wymaga trybu pogody.")
+        self.data["settings"] = parsed
 
     def network_view(self, identifier):
         fish = next((agent for agent in self.fish if agent["id"] == identifier), None)
@@ -1133,6 +1192,7 @@ class Aquarium:
         hour = sky.get("sky_hour", hour)
         return {
             "hour": hour, "motion": self.data["motion"], "billboard": self._billboard(hour),
+            **self._habitat_view(),
             "day_hour": sky.get("sky_hour", day_hour), **({"weather": sky} if sky else {}),
             "gulls": [] if sky.get("surface", 0) > .12 else ecosystem.gulls(self.data["motion"], self.mode, hour, WIDTH),
             "food": [(pellet["x"], pellet["y"]) for pellet in self.data["food"]],
@@ -1169,6 +1229,7 @@ class Aquarium:
                           "capacity": weather.CASTLE_CAPACITY, "learning": self.learning}
         return {
             "mode": self.mode, "clock": local.isoformat(timespec="seconds"),
+            **self._habitat_view(),
             **({"weather": conditions, "ascii_fish": self._ascii_fish(), "shark": self._shark_view()}
                if conditions is not None else {}),
             "motion": round(self.data["motion"], 3),

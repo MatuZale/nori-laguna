@@ -11,11 +11,16 @@ from tempfile import TemporaryDirectory, mkdtemp
 
 
 PACKAGE = Path(__file__).resolve().parent
+LANGUAGE = "pl" if os.environ.get("NORI_LANG") == "pl" else "en"
 SERVICE = "akwarium.service"
 SYSTEMD = ("systemctl", "--user")
 LIVE_DB = "nori-ekosystem.sqlite3"
 DEMO_DB = "nori-ekosystem-test.sqlite3"
 PYTHON = "/usr/bin/python3"
+
+
+def label(en, pl):
+    return pl if LANGUAGE == "pl" else en
 
 
 def run(*command, **kwargs):
@@ -50,11 +55,12 @@ def render_unit(display, dashboard=None):
     flags = " --weather-station" if dashboard else ""
     companion = "Wants=nori-hdmi.service\n" if dashboard == "kms" else ""
     return f"""[Unit]
-Description=Nori — akwarium ewolucyjne
+Description=Nori Laguna
 {companion}
 [Service]
 Type=exec
 WorkingDirectory=%h/akwarium-pi/program
+Environment=NORI_LANG={LANGUAGE}
 Environment=GPIOZERO_PIN_FACTORY=lgpio
 Environment=PYTHONDONTWRITEBYTECODE=1
 ExecStart=/usr/bin/python3 %h/akwarium-pi/program/akwarium.py --display {display}{flags} --state %h/akwarium-pi/dane/{database}
@@ -68,12 +74,13 @@ WantedBy=default.target
 
 def stage_release(source, target):
     source_files = ("akwarium.py", "model.py", "network.py", "ecosystem.py", "behavior.py", "body.py",
-                    "weather.py", "stacja.py", "tft.py",
+                    "weather.py", "stacja.py", "tft.py", "habitat.py", "profiles.py", "laboratory.py", "watch.py",
+                    "watch_ssh.py", "web/lang.js", "web/family.js", "web/habitat.js", "web/lab.html", "web/lab.js",
                     "web/app.js", "web/index.html", "web/style.css", "web/nori.png", "web/nori.json",
                     "web/laguna.png", "web/laguna-ruch.png", "web/laguna-tablica.png", "web/laguna.json",
                     "swiatlo.py", "panel_hdmi.py", "web/swiatlo.js", "web/ryby.js", "web/ryby-tft.png", "web/laguna-promienie.png")
     if not all((source / filename).is_file() for filename in source_files):
-        raise ValueError("Wypakuj cały ZIP, razem z katalogiem program.")
+        raise ValueError(label("Extract the entire ZIP including the program directory.", "Wypakuj cały ZIP, razem z katalogiem program."))
     versions = target / "wersje"
     versions.mkdir(parents=True, exist_ok=True)
     (target / "dane").mkdir(exist_ok=True)
@@ -89,23 +96,24 @@ def stage_release(source, target):
 
 
 def dashboard_files(target, unit_dir, dashboard):
-    native_unit = b"""[Unit]
+    native_unit = f"""[Unit]
 Description=Nori HDMI
 After=akwarium.service
 PartOf=akwarium.service
 
 [Service]
+Environment=NORI_LANG={LANGUAGE}
 ExecStart=/usr/bin/python3 %h/akwarium-pi/program/panel_hdmi.py --kms
 Restart=on-failure
 RestartSec=5
-"""
+""".encode("utf-8")
     script = str(target / "program/panel_hdmi.py").replace("%", "%%")
     for special in ('\\', '"', '$', '`'):
         script = script.replace(special, '\\' + special)
     desktop_entry = f"""[Desktop Entry]
 Type=Application
-Name=Nori · Panel HDMI
-Exec=/usr/bin/python3 "{script}"
+Name=Nori Laguna · HDMI
+Exec=/usr/bin/env NORI_LANG={LANGUAGE} /usr/bin/python3 "{script}"
 Terminal=false
 """
     return {unit_dir / "nori-hdmi.service": native_unit if dashboard == "kms" else None,
@@ -116,7 +124,7 @@ Terminal=false
 def install_service(target, unit_dir, release, display, start_now, dashboard=None):
     entry = target / "program"
     if entry.exists() and not entry.is_symlink():
-        raise ValueError(f"Ścieżka {entry} jest zajęta. Przenieś ją, aby instalator mógł utworzyć skrót do programu.")
+        raise ValueError(label(f"Move {entry} before installing Nori.", f"Ścieżka {entry} jest zajęta. Przenieś ją przed instalacją."))
     unit_dir.mkdir(parents=True, exist_ok=True)
     unit = unit_dir / SERVICE
     saved_entry = contents_of(entry)
@@ -186,10 +194,10 @@ def prepare_system(display, user, dashboard=None):
 def run_demo(target, display):
     script = target / "program" / "akwarium.py"
     if not script.is_file():
-        raise ValueError("Najpierw uruchom bash instaluj.sh.")
+        raise ValueError(label("Run bash instaluj.sh first.", "Najpierw uruchom bash instaluj.sh."))
     was_active = service_query("is-active")
     if was_active:
-        print("Na czas próby zatrzymuję działające akwarium. Po wyjściu wznowię je.", flush=True)
+        print(label("Pausing the live aquarium during the demo. It will resume when you exit.", "Na czas próby zatrzymuję działające akwarium. Po wyjściu wznowię je."), flush=True)
         run(*SYSTEMD, "stop", SERVICE)
     try:
         run(PYTHON, str(script), "--demo", "--display", display, "--state", str(target / "dane" / DEMO_DB))
@@ -199,16 +207,16 @@ def run_demo(target, display):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--przegladarka", action="store_true", help="Pokaż akwarium w przeglądarce na porcie 8765.")
-    parser.add_argument("--demo", action="store_true", help="Uruchom próbę z osobnym zapisem. Wyjdź przez Ctrl+C.")
-    parser.add_argument("--dwa-ekrany", action="store_true",
-                        help="Akwarium pogodowe na TFT i panel po podłączeniu HDMI. Osobny zapis populacji.")
+    parser = argparse.ArgumentParser(description=label("Install Nori Laguna on Raspberry Pi OS or start a demo.", __doc__))
+    parser.add_argument("--browser", "--przegladarka", dest="przegladarka", action="store_true", help=label("Show the aquarium in a browser on port 8765.", "Pokaż akwarium w przeglądarce na porcie 8765."))
+    parser.add_argument("--demo", action="store_true", help=label("Use a separate demo save. Exit with Ctrl+C.", "Uruchom próbę z osobnym zapisem. Wyjdź przez Ctrl+C."))
+    parser.add_argument("--two-screens", "--dwa-ekrany", dest="dwa_ekrany", action="store_true",
+                        help=label("Weather aquarium on TFT with an HDMI dashboard and its own save.", "Akwarium pogodowe na TFT i panel po podłączeniu HDMI. Osobny zapis populacji."))
     args = parser.parse_args()
     if args.dwa_ekrany and (args.demo or args.przegladarka):
-        parser.error("--dwa-ekrany uruchamia rzeczywiste akwarium ze stacją EPGD i ekranem TFT.")
+        parser.error(label("--two-screens requires live EPGD weather and a TFT.", "--dwa-ekrany uruchamia rzeczywiste akwarium ze stacją EPGD i ekranem TFT."))
     if sys.platform != "linux" or os.geteuid() == 0:
-        parser.error("Uruchom na Raspberry Pi OS ze zwykłego konta użytkownika.")
+        parser.error(label("Run on Raspberry Pi OS as a regular user.", "Uruchom na Raspberry Pi OS ze zwykłego konta użytkownika."))
     target = Path.home() / "akwarium-pi"
     display = "browser" if args.przegladarka else "tft"
     try:
@@ -217,7 +225,7 @@ def main():
             run_demo(target, display)
             return 0
         if (target / "program").exists() and not (target / "program").is_symlink():
-            raise ValueError(f"Ścieżka {target / 'program'} jest już zajęta przez pliki użytkownika.")
+            raise ValueError(label(f"User files already exist in {target / 'program'}.", f"Ścieżka {target / 'program'} jest już zajęta przez pliki użytkownika."))
         user = run("id", "-un", capture_output=True, text=True).stdout.strip()
         dashboard = None
         if args.dwa_ekrany:
@@ -235,16 +243,16 @@ def main():
             subprocess.Popen([PYTHON, str(target / "program/panel_hdmi.py")], start_new_session=True,
                              stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     except KeyboardInterrupt:
-        print("Zakończono.")
+        print(label("Stopped.", "Zakończono."))
         return 130
     except (ValueError, OSError, subprocess.CalledProcessError) as error:
         print(f"Nori — {error}", file=sys.stderr)
         return 1
-    print(f"Nori zainstalowane w {target}. Zapisy są w {target / 'dane'}.")
+    print(label(f"Nori installed in {target}. Saves are in {target / 'dane'}.", f"Nori zainstalowane w {target}. Zapisy są w {target / 'dane'}."))
     if start_now:
-        print("Uruchomiono usługę. Jej stan sprawdzisz poleceniem systemctl --user status akwarium.service.")
+        print(label("Service started. Check it with systemctl --user status akwarium.service.", "Uruchomiono usługę. Jej stan sprawdzisz poleceniem systemctl --user status akwarium.service."))
     else:
-        print("Autostart włączony. Uruchom ponownie Pi przez sudo reboot, żeby wczytać SPI i uprawnienia.")
+        print(label("Autostart enabled. Reboot with sudo reboot to apply SPI and permissions.", "Autostart włączony. Uruchom ponownie Pi przez sudo reboot, żeby wczytać SPI i uprawnienia."))
     return 0
 
 

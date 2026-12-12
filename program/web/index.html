@@ -1,57 +1,66 @@
 <!doctype html>
-<html lang="pl">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#091c24">
-  <title>Nori · Akwarium ewolucyjne</title>
+  <title data-pl="Nori · Akwarium ewolucyjne">Nori · Evolutionary aquarium</title>
   <link rel="stylesheet" href="/style.css">
+  <script src="/lang.js" defer></script>
   <script src="/swiatlo.js" defer></script>
   <script src="/ryby.js" defer></script>
+  <script src="/habitat.js" defer></script>
+  <script src="/family.js" defer></script>
   <script src="/app.js" defer></script>
 </head>
 <body>
   <div class="page">
     <header class="masthead">
       <div>
-        <p id="mode" class="muted">Łączenie z symulacją</p>
-        <h1>Nori · Akwarium ewolucyjne</h1>
+        <p id="mode" class="muted" data-pl="Łączenie z symulacją">Connecting to the simulation</p>
+        <h1 data-pl="Nori · Akwarium ewolucyjne">Nori · Evolutionary aquarium</h1>
       </div>
       <div class="mast-actions">
-        <a id="display-link" href="/hdmi">Panel HDMI</a>
-        <a href="?widok=akwarium">Widok ekranowy</a>
-        <button id="invite" type="button" disabled hidden>Zaproś Matuzale</button>
-        <button class="primary" id="feed" disabled>Nakarm teraz</button>
+        <div class="switch" role="group" aria-label="Language" data-aria-pl="Język">
+          <button type="button" data-lang="en" lang="en">EN</button>
+          <button type="button" data-lang="pl" lang="pl">PL</button>
+        </div>
+        <a href="/lab" data-pl="Laboratorium">Lab</a>
+        <a id="display-link" href="/hdmi" data-pl="Panel HDMI">HDMI dashboard</a>
+        <a href="?widok=akwarium" data-pl="Widok ekranowy">Tank only</a>
+        <button id="invite" type="button" disabled hidden data-pl="Zaproś Matuzale">Invite Matuzale</button>
+        <button class="primary" id="feed" disabled data-pl="Nakarm teraz">Feed now</button>
       </div>
     </header>
     <main class="layout">
       <div class="column">
-        <section class="habitat panel" aria-label="Podgląd akwarium">
+        <section class="habitat panel" data-aria-pl="Podgląd akwarium" aria-label="Aquarium view">
           <div class="habitat-metrics">
-            <div><span class="muted">Populacja</span><strong id="population">—</strong><span class="muted" id="present"></span></div>
-            <div><span class="muted">Pasmo docelowe</span><strong id="bounds">—</strong></div>
-            <div><span class="muted">Najwyższe pokolenie w historii</span><strong id="generation">—</strong></div>
+            <div><span class="muted" data-pl="Populacja">Population</span><strong id="population">—</strong><span class="muted" id="present"></span></div>
+            <div><span class="muted" data-pl="Pasmo docelowe">Target range</span><strong id="bounds">—</strong></div>
+            <div><span class="muted" data-pl="Najwyższe pokolenie w historii">Highest generation ever</span><strong id="generation">—</strong></div>
           </div>
-          <canvas id="tank" width="480" height="320" role="img" aria-label="Żywy widok akwarium Nori. Rybę można też wybrać z listy w panelu obserwacji."></canvas>
+          <canvas id="tank" width="480" height="320" role="img" data-aria-pl="Żywy widok akwarium Nori. Rybę można też wybrać z listy w panelu obserwacji." aria-label="Live Nori aquarium. You can also choose a fish from the inspector."></canvas>
           <div class="habitat-time">
-            <span>Czas akwarium <strong id="clock">—</strong></span>
-            <span>Następne karmienie <strong id="next-feed">—</strong></span>
+            <span data-pl="Czas akwarium">Aquarium time <strong id="clock">—</strong></span>
+            <span data-pl="Następne karmienie">Next feeding <strong id="next-feed">—</strong></span>
           </div>
           <div class="visit-status">
-            <span id="visit-label" role="status">Matuzale poza akwarium</span>
+            <span id="visit-label" role="status" data-pl="Matuzale poza akwarium">Matuzale is away</span>
             <span id="visit-reactions" class="muted"></span>
-            <a href="/wizyty.csv" download>Dziennik wizyt</a>
+            <a href="/wizyty.csv" download data-pl="Dziennik wizyt">Visit log</a>
           </div>
+          <div id="living" class="living" hidden></div>
           <div id="weather-panel" class="weather-panel" hidden>
-            <label>Pogoda
+            <label data-pl="Pogoda">Weather
               <select id="weather-mode">
-                <option value="auto">Automatyczna</option>
-                <option value="station">Pogoda na dworze · Trójmiasto</option>
-                <option value="clear">Bezchmurnie</option>
-                <option value="cloudy">Lekkie zachmurzenie</option>
-                <option value="rain">Deszcz</option>
-                <option value="snow">Śnieg</option>
-                <option value="storm">Burza</option>
+                <option value="auto" data-pl="Automatyczna">Automatic</option>
+                <option value="station" data-pl="Pogoda na dworze · Trójmiasto">Local weather · Tricity</option>
+                <option value="clear" data-pl="Bezchmurnie">Clear</option>
+                <option value="cloudy" data-pl="Lekkie zachmurzenie">Partly cloudy</option>
+                <option value="rain" data-pl="Deszcz">Rain</option>
+                <option value="snow" data-pl="Śnieg">Snow</option>
+                <option value="storm" data-pl="Burza">Storm</option>
               </select>
             </label>
             <div class="weather-readings">
@@ -62,24 +71,39 @@
             </div>
           </div>
         </section>
+        <section id="family" class="panel family" hidden>
+          <div class="section-head">
+            <h2 id="family-title"></h2>
+            <button type="button" id="latest" data-pl="Najnowsza rodzina">Latest family</button>
+          </div>
+          <div class="family-nav">
+            <div class="switch" role="group" aria-label="Family profile" data-aria-pl="Profil rodziny">
+              <button type="button" data-tab="day" data-pl="Pierwsza doba">First day</button>
+              <button type="button" data-tab="traits" data-pl="Dziedziczenie">Inheritance</button>
+            </div>
+            <span id="duration" class="muted"></span>
+          </div>
+          <table id="comparison"><thead></thead><tbody></tbody></table>
+          <p id="family-note" class="muted"></p>
+        </section>
         <section class="panel generations" aria-labelledby="generations-title">
           <div class="section-head">
-            <h2 id="generations-title">Pokolenia</h2>
-            <a href="/rodowod.csv" download>Rodowód CSV</a>
+            <h2 id="generations-title" data-pl="Pokolenia">Generations</h2>
+            <a href="/rodowod.csv" download data-pl="Rodowód CSV">Family tree CSV</a>
           </div>
           <div class="totals">
-            <span>Narodziny <strong id="births">—</strong></span>
-            <span>Zgony <strong id="deaths">—</strong></span>
-            <span>Z nową mutacją <strong id="mutants">—</strong></span>
-            <span>Z rezerwy <strong id="rescues">—</strong></span>
-            <span>Automatyczne karmienia <strong id="feed-count">—</strong></span>
-            <span>Zmiany budowy sieci <strong id="topologies">—</strong></span>
-            <span>Potomstwo z wagami po nauce rodzica <strong id="inherited-learning">—</strong></span>
+            <span data-pl="Narodziny">Births <strong id="births">—</strong></span>
+            <span data-pl="Zgony">Deaths <strong id="deaths">—</strong></span>
+            <span data-pl="Z nową mutacją">New mutations <strong id="mutants">—</strong></span>
+            <span data-pl="Z rezerwy">From the gene bank <strong id="rescues">—</strong></span>
+            <span data-pl="Automatyczne karmienia">Automatic feedings <strong id="feed-count">—</strong></span>
+            <span data-pl="Zmiany budowy sieci">Network topology changes <strong id="topologies">—</strong></span>
+            <span data-pl="Potomstwo z wagami po nauce rodzica">Offspring inheriting learned weights <strong id="inherited-learning">—</strong></span>
           </div>
           <div class="table-wrap">
             <table>
-              <caption>Średnie cechy przy narodzinach</caption>
-              <thead><tr><th scope="col">Pok.</th><th scope="col">Ryby</th><th scope="col">Ciekawość</th><th scope="col">Stadność</th><th scope="col">Długość ciała</th><th scope="col">Ogon</th><th scope="col">Neurony</th></tr></thead>
+              <caption data-pl="Średnie cechy przy narodzinach">Mean traits at birth</caption>
+              <thead><tr><th scope="col" data-pl="Pok.">Gen.</th><th scope="col" data-pl="Ryby">Fish</th><th scope="col" data-pl="Ciekawość">Curiosity</th><th scope="col" data-pl="Stadność">Sociability</th><th scope="col" data-pl="Długość ciała">Body length</th><th scope="col" data-pl="Ogon">Tail</th><th scope="col" data-pl="Neurony">Neurons</th></tr></thead>
               <tbody id="cohorts"></tbody>
             </table>
           </div>
@@ -87,37 +111,44 @@
       </div>
       <div class="column">
         <section class="panel monitor" aria-labelledby="monitor-title">
-          <div class="section-head"><h2 id="monitor-title">Zapis akwarium</h2><button id="checkpoint" type="button" disabled>Zapisz teraz</button></div>
-          <p id="storage-state" role="status">Oczekiwanie na połączenie</p>
+          <div class="section-head"><h2 id="monitor-title" data-pl="Zapis akwarium">Aquarium saves</h2><button id="checkpoint" type="button" disabled data-pl="Zapisz teraz">Save now</button></div>
+          <p id="storage-state" role="status" data-pl="Oczekiwanie na połączenie">Waiting for connection</p>
           <dl class="monitor-readings">
-            <div><dt>Ostatni zapis</dt><dd id="storage-last">—</dd></div>
-            <div><dt id="storage-next-label">Następny autozapis</dt><dd id="storage-next">—</dd></div>
+            <div><dt data-pl="Ostatni zapis">Last save</dt><dd id="storage-last">—</dd></div>
+            <div><dt id="storage-next-label" data-pl="Następny autozapis">Next autosave</dt><dd id="storage-next">—</dd></div>
           </dl>
           <p class="muted" id="storage-interval"></p>
         </section>
         <section class="panel hdmi-weather" hidden>
-          <h2>Pogoda nad akwarium</h2>
+          <h2 data-pl="Pogoda nad akwarium">Weather over the lagoon</h2>
           <strong id="hdmi-weather-name">—</strong>
           <p id="hdmi-weather-source" class="muted"></p>
           <p id="hdmi-weather-counts"></p>
         </section>
         <section class="panel lineage" aria-labelledby="lineage-title">
-          <h2 id="lineage-title">Obserwacja ryby</h2>
-          <label class="fish-picker">Żywe ryby <select id="fish-select"><option value="">Wybierz rybę</option></select></label>
-          <canvas id="fish-portrait" width="600" height="226" role="img" aria-label="Zbliżenie obserwowanej ryby" hidden></canvas>
-          <div id="fish-info" class="fish-info"><p class="muted">Możesz też kliknąć rybę w akwarium.</p></div>
+          <h2 id="lineage-title" data-pl="Obserwacja ryby">Fish inspector</h2>
+          <label class="fish-picker" data-pl="Żywe ryby">Living fish <select id="fish-select"><option value="" data-pl="Wybierz rybę">Choose a fish</option></select></label>
+          <canvas id="fish-portrait" width="600" height="226" role="img" data-aria-pl="Zbliżenie obserwowanej ryby" aria-label="Close-up of the selected fish" hidden></canvas>
+          <section id="profile" hidden>
+            <div class="section-head"><strong id="habit"></strong><a href="#family" data-pl="Zobacz rodzinę">View family</a></div>
+            <p id="life-stats"></p>
+            <p id="diet" class="muted"></p>
+            <p id="zones" class="muted"></p>
+            <p id="fronts" class="muted"></p>
+          </section>
+          <div id="fish-info" class="fish-info"><p class="muted" data-pl="Możesz też kliknąć rybę w akwarium.">You can also select a fish in the tank.</p></div>
           <section id="place-memory" aria-labelledby="memory-title" hidden>
-            <h3 id="memory-title">Pamięć żerowisk</h3>
+            <h3 id="memory-title" data-pl="Pamięć żerowisk">Feeding memory</h3>
             <table class="memory-map">
-              <caption>Siła skojarzenia miejsca z pokarmem</caption>
-              <thead><tr><td></td><th scope="col">Lewa</th><th scope="col">Środek</th><th scope="col">Prawa</th></tr></thead>
+              <caption data-pl="Siła skojarzenia miejsca z pokarmem">Strength of association with food</caption>
+              <thead><tr><td></td><th scope="col" data-pl="Lewa">Left</th><th scope="col" data-pl="Środek">Centre</th><th scope="col" data-pl="Prawa">Right</th></tr></thead>
               <tbody>
-                <tr><th scope="row">Góra</th>
+                <tr><th scope="row" data-pl="Góra">Top</th>
                   <td><span>0%</span><meter min="0" max="1" value="0" aria-hidden="true"></meter></td>
                   <td><span>0%</span><meter min="0" max="1" value="0" aria-hidden="true"></meter></td>
                   <td><span>0%</span><meter min="0" max="1" value="0" aria-hidden="true"></meter></td>
                 </tr>
-                <tr><th scope="row">Dół</th>
+                <tr><th scope="row" data-pl="Dół">Bottom</th>
                   <td><span>0%</span><meter min="0" max="1" value="0" aria-hidden="true"></meter></td>
                   <td><span>0%</span><meter min="0" max="1" value="0" aria-hidden="true"></meter></td>
                   <td><span>0%</span><meter min="0" max="1" value="0" aria-hidden="true"></meter></td>
@@ -127,38 +158,53 @@
             <p id="memory-note" class="muted"></p>
           </section>
           <details id="network-detail" hidden>
-            <summary>Połączenia wybranej ryby</summary>
+            <summary data-pl="Połączenia wybranej ryby">Selected fish’s connections</summary>
             <div class="table-wrap">
               <table>
-                <thead><tr><th scope="col">Połączenie</th><th id="network-baseline" scope="col">Przy narodzinach</th><th id="network-when" scope="col">Teraz</th></tr></thead>
+                <thead><tr><th scope="col" data-pl="Połączenie">Connection</th><th id="network-baseline" scope="col" data-pl="Przy narodzinach">At birth</th><th id="network-when" scope="col" data-pl="Teraz">Now</th></tr></thead>
                 <tbody id="network-links"></tbody>
               </table>
             </div>
           </details>
-          <h3>Ostatnie potomstwo</h3>
-          <ul id="newborns" class="newborns"><li class="muted">Po pierwszych narodzinach pojawi się tu rodowód.</li></ul>
-          <h3>Ostatnie zgony</h3>
-          <ul id="recent-deaths" class="newborns"><li class="muted">Brak zapisanych zgonów.</li></ul>
+          <h3 data-pl="Ostatnie potomstwo">Recent offspring</h3>
+          <ul id="newborns" class="newborns"><li class="muted" data-pl="Po pierwszych narodzinach pojawi się tu rodowód.">The family tree will appear after the first birth.</li></ul>
+          <h3 data-pl="Ostatnie zgony">Recent deaths</h3>
+          <ul id="recent-deaths" class="newborns"><li class="muted" data-pl="Brak zapisanych zgonów.">No deaths recorded.</li></ul>
         </section>
         <section class="panel settings" aria-labelledby="settings-title">
-          <h2 id="settings-title">Warunki w akwarium</h2>
+          <h2 id="settings-title" data-pl="Warunki w akwarium">Aquarium settings</h2>
           <form id="settings">
             <div class="fields">
-              <label>Cel populacji <input name="target" type="number" min="8" max="32" value="18" required></label>
-              <label>Mutacja cechy (%) <input name="mutation" type="number" min="0" max="50" value="20" required></label>
-              <label>Karmienie (Warszawa) <input name="feed_at" type="time" value="20:00" required></label>
-              <label>Porcja na rybę <input name="ration" type="number" min="0.5" max="3" step="0.1" value="2.3" required></label>
+              <label data-pl="Cel populacji">Target population <input name="target" type="number" min="8" max="32" value="18" required></label>
+              <label data-pl="Mutacja cechy (%)">Trait mutation (%) <input name="mutation" type="number" min="0" max="50" value="20" required></label>
+              <label data-pl="Karmienie (Warszawa)">Feeding time (Warsaw) <input name="feed_at" type="time" value="20:00" required></label>
+              <label data-pl="Porcja na rybę">Pellets per fish <input name="ration" type="number" min="0.5" max="3" step="0.1" value="2.3" required></label>
             </div>
-            <label>Rozkład pokarmu
+            <label data-pl="Rozkład pokarmu">Food distribution
               <select name="layout">
-                <option value="spread">Rozproszony</option>
-                <option value="focused">Skupiony</option>
-                <option value="left">Karmnik po lewej</option>
-                <option value="right">Karmnik po prawej</option>
-                <option value="sign">Przy tablicy</option>
+                <option value="spread" data-pl="Rozproszony">Scattered</option>
+                <option value="focused" data-pl="Skupiony">Clustered</option>
+                <option value="left" data-pl="Karmnik po lewej">Left feeder</option>
+                <option value="right" data-pl="Karmnik po prawej">Right feeder</option>
+                <option value="sign" data-pl="Przy tablicy">By the sign</option>
               </select>
             </label>
-            <button id="save" disabled>Zapisz ustawienia</button>
+            <fieldset id="eco-settings" hidden disabled>
+              <legend data-pl="Ekosystem">Ecosystem</legend>
+              <label data-pl="Automatyczne karmienie">Automatic feeding
+                <select name="supply">
+                  <option value="steady" data-pl="Stała porcja">Steady ration</option>
+                  <option value="scarce" data-pl="Niedobór · 50%">Scarce · 50%</option>
+                  <option value="abundant" data-pl="Obfitość · 150%">Abundant · 150%</option>
+                  <option value="seasonal" data-pl="Według pory roku · 45–130%">Seasonal · 45–130%</option>
+                </select>
+              </label>
+              <label class="toggle"><input name="ecosystem" type="checkbox">
+                <span data-pl="Żywa laguna">Living lagoon</span>
+              </label>
+              <p class="muted" data-pl="Światło odnawia plankton i rośliny. Temperatura zmienia koszt pływania. Rośliny osłabiają fale.">Light replenishes plankton and plants. Temperature changes swimming costs. Plants dampen waves.</p>
+            </fieldset>
+            <button id="save" disabled data-pl="Zapisz ustawienia">Save settings</button>
             <p id="message" class="message" role="status"></p>
           </form>
         </section>

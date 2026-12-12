@@ -1,6 +1,14 @@
-# Nori — akwarium ewolucyjne na Raspberry Pi i Waveshare TFT
+# Nori na Raspberry Pi i Waveshare TFT
 
-Jeśli masz paczkę na Raspberry Pi, otwórz `START.txt` w katalogu nadrzędnym i uruchom `bash instaluj.sh`. Instalator umieszcza program w `~/akwarium-pi/program` i zapisuje akwarium w `~/akwarium-pi/dane`. Kolejna instalacja wczyta tę samą populację. Polecenia uruchamiania ręcznego poniżej odnoszą się do samodzielnej kopii programu.
+[English](../README.md) · [Polski](../README.pl.md) · [Instalacja](../START.pl.txt)
+
+## Wariant pogodowy i żywa laguna
+
+Z głównego katalogu projektu uruchom `python3 program/akwarium.py --weather-demo`. Otwórz [panel](http://127.0.0.1:8765/?lang=pl) lub [laboratorium](http://127.0.0.1:8765/lab?lang=pl). W tym wariancie Matuzale odwiedza lagunę, a populacja startuje z ośmioma rybami. Do instalacji ze stacją EPGD, TFT i HDMI służy `NORI_LANG=pl bash instaluj.sh --dwa-ekrany`. [Prywatny podgląd telefonu](../docs/viewer.md#polski) działa osobno.
+
+## Wariant klasyczny i instrukcja techniczna
+
+Jeśli masz paczkę na Raspberry Pi, otwórz `START.pl.txt` w katalogu nadrzędnym i uruchom `NORI_LANG=pl bash instaluj.sh`. Instalator umieszcza program w `~/akwarium-pi/program` i zapisuje akwarium w `~/akwarium-pi/dane`. Kolejna instalacja wczyta tę samą populację. Polecenia uruchamiania ręcznego poniżej odnoszą się do samodzielnej kopii programu.
 
 Każda nowa populacja zaczyna się od **Nori, Figi, Mango i rekina Matuzale**. Rysunki ryb, ślimaka, zamku i roślin pochodzą z renderera firmware’u Nori 3.2 z Arduino Uno. Matuzale jest czwartym założycielem, a między wizytami przebywa poza akwarium. Licznik populacji go uwzględnia, a licznik „W akwarium” pokazuje, ile ryb jest obecnie w scenie.
 

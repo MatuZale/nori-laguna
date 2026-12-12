@@ -6,6 +6,7 @@ import csv
 import fcntl
 import io
 import json
+import os
 import signal
 import sqlite3
 import sys
@@ -20,6 +21,8 @@ from urllib.parse import parse_qs, urlsplit
 from http.client import HTTPException
 
 import stacja
+import laboratory
+import profiles
 from body import BODY_TRAITS, complete_traits
 from ecosystem import DEATH_CAUSES
 from model import Aquarium, DEMO_DAY_SECONDS, TRAITS, WARSAW
@@ -33,6 +36,11 @@ WEATHER_CHECKPOINT = 300
 DEMO_CHECKPOINT = 4
 CHECKPOINT_RETRY = 4
 STATIC = {
+    "/lab": ("lab.html", "text/html; charset=utf-8"),
+    "/lab.js": ("lab.js", "text/javascript; charset=utf-8"),
+    "/lang.js": ("lang.js", "text/javascript; charset=utf-8"),
+    "/family.js": ("family.js", "text/javascript; charset=utf-8"),
+    "/habitat.js": ("habitat.js", "text/javascript; charset=utf-8"),
     "/": ("index.html", "text/html; charset=utf-8"),
     "/app.js": ("app.js", "text/javascript; charset=utf-8"),
     "/ryby.js": ("ryby.js", "text/javascript; charset=utf-8"),
@@ -48,6 +56,10 @@ STATIC = {
 }
 
 
+def label(en, pl):
+    return pl if os.environ.get("NORI_LANG") == "pl" else en
+
+
 def encode(payload):
     return json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
 
@@ -60,7 +72,7 @@ class Store:
             fcntl.flock(self.lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
             self.lock.close()
-            raise ValueError("Ten plik danych jest już używany przez inne akwarium.") from None
+            raise ValueError(label("Another aquarium is using this save.", "Ten plik danych jest już używany przez inne akwarium.")) from None
         try:
             self.db = sqlite3.connect(path, check_same_thread=False)
             self.db.execute("PRAGMA journal_mode = WAL")
@@ -128,10 +140,15 @@ class Store:
             record["death"] = json.loads(row[1])
         return record
 
-    def csv(self, *, body_traits=False):
+    def csv(self, *, body_traits=False, english=False):
         stream = io.StringIO(newline="")
         writer = csv.writer(stream, delimiter=";")
         writer.writerow([
+            "fish", "parent_a", "parent_b", "generation", "source", "aquarium_time",
+            "hue", "length", "tail", "pattern", "curiosity", "schooling", "weight_offsets", "mutations",
+            "name", "sprite", "neurons", "connections_and_weights", "inherited_learning",
+            "boldness", "death", "cause", "meals", "energy_spent", *(BODY_TRAITS if body_traits else []),
+        ] if english else [
             "ryba", "rodzic_a", "rodzic_b", "pokolenie", "pochodzenie", "czas_akwarium",
             "odcień", "długość", "ogon", "wzór", "ciekawość", "stadność", "odchylenia_wag_sieci", "mutacje",
             "imię", "sylwetka", "neurony", "połączenia_i_wagi", "wagi_przejęte_po_uczeniu",
@@ -152,21 +169,23 @@ class Store:
                 measurements = [round(traits[key], 4) for key in BODY_TRAITS]
             writer.writerow([
                 item["id"], *parents, item["generation"],
-                {"founder": "założyciel", "pair": "para", "bank": "rezerwa"}[item["source"]],
+                item["source"] if english else {"founder": "założyciel", "pair": "para", "bank": "rezerwa"}[item["source"]],
                 item["at"], *[round(item["traits"][key], 4) for key in TRAITS[:-1]],
                 encode(offsets), encode(item["mutations"]), item.get("name"), item.get("sprite"),
                 encode(network["nodes"]), encode(network["links"]), encode(item.get("inherited_learning", [])),
                 item["traits"].get("boldness"), death.get("at"),
+                death.get("cause") if english else
                 "wyczerpanie we wzburzonej wodzie" if death.get("cause") == "exhaustion" and "weather_work" in death
                 else DEATH_CAUSES.get(death.get("cause")),
                 death.get("meals"), death.get("spent"), *measurements,
             ])
         return stream.getvalue().encode("utf-8-sig")
 
-    def visits_csv(self):
+    def visits_csv(self, english=False):
         stream = io.StringIO(newline="")
         writer = csv.writer(stream, delimiter=";")
-        writer.writerow(["wizyta", "czas_akwarium", "czas_trwania_s", "zauważyły", "uciekały",
+        writer.writerow(["visit", "aquarium_time", "duration_s", "seen", "fled", "hid", "ate_nearby", "responses"]
+                        if english else ["wizyta", "czas_akwarium", "czas_trwania_s", "zauważyły", "uciekały",
                          "kryły_się", "jadły_w_pobliżu", "reakcje"])
         for body, in self.db.execute("SELECT body FROM visits ORDER BY id"):
             item = json.loads(body)
@@ -191,6 +210,7 @@ class Simulation:
         self.thread = threading.Thread(target=self._loop, name="akwarium", daemon=True)
         self.station_wake = threading.Event()
         self.station_error = False
+        self.lab = laboratory.Laboratory()
         self.station_thread = threading.Thread(target=self._station_loop, name="stacja-EPGD", daemon=True)
 
     def start(self):
@@ -245,7 +265,7 @@ class Simulation:
             self.store.save(self.aquarium, reason)
         except sqlite3.Error as error:
             if not self.problem:
-                print("Błąd zapisu danych akwarium: " + str(error), file=sys.stderr, flush=True)
+                print(label("Save failed · ", "Błąd zapisu danych akwarium · ") + str(error), file=sys.stderr, flush=True)
             self.problem = True
             raise
         self.problem = False
@@ -266,6 +286,10 @@ class Simulation:
             view["storage"] = self._storage()
             if selected is not None:
                 view["network"] = self.aquarium.network_view(selected)
+                if self.aquarium.weather_demo:
+                    resident = next((f for f in self.aquarium.fish if f["id"] == selected), None)
+                    if resident:
+                        view["observations"] = {"id": selected, **profiles.view(resident)}
             if panel:
                 view["recent"] = [{key: item[key] for key in ("id", "generation", "source", "mutations")}
                                   for item in view["recent"]]
@@ -276,33 +300,54 @@ class Simulation:
 
     def birth(self, identifier):
         with self.lock:
-            record = self.store.birth(identifier)
-            for kind, event in self.aquarium.events:
-                if event["id"] == identifier:
-                    if kind == "birth":
-                        record = dict(event)
-                    elif kind == "death" and record is not None:
-                        record["death"] = event
+            record = self._record(identifier)
             if record and self.aquarium.weather_demo:
-                record = {**record, "traits": complete_traits(dict(record["traits"]))}
+                record["family"] = []
+                for key in record["parents"]:
+                    parent = self._record(key)
+                    record["family"].append({k: parent.get(k) for k in ("id", "name", "generation", "traits")}
+                                            if parent else {"id": key})
             return record
+
+    def _record(self, identifier):
+        record = self.store.birth(identifier)
+        for kind, event in self.aquarium.events:
+            if event["id"] == identifier:
+                if kind == "birth":
+                    record = dict(event)
+                elif kind == "death" and record is not None:
+                    record["death"] = event
+        if record and self.aquarium.weather_demo:
+            record = {**record, "traits": complete_traits(dict(record["traits"]))}
+        return record
 
     def screen(self):
         with self.lock:
             return self.aquarium.screen()
 
-    def csv(self):
+    def csv(self, english=False):
         with self.lock:
             self._save("export")
-            return self.store.csv(body_traits=self.aquarium.weather_demo)
+            return self.store.csv(body_traits=self.aquarium.weather_demo, english=english)
 
-    def visits_csv(self):
+    def visits_csv(self, english=False):
         with self.lock:
             self._save("export")
-            return self.store.visits_csv()
+            return self.store.visits_csv(english)
 
     def change(self, operation, values):
         with self.lock:
+            if operation == "experiment":
+                laboratory.validate(values)
+                snapshot = None
+                if values["start"] == "current" and self.aquarium.weather_demo:
+                    snapshot = deepcopy(self.aquarium.data)
+                    values["seed"] = snapshot["weather"]["seed"]
+                self.lab.start(values, snapshot)
+                return self.lab.view()
+            if operation == "cancel":
+                self.lab.stop()
+                return self.lab.view()
             if operation == "save":
                 self._save("manual")
                 return self._storage()
@@ -329,6 +374,7 @@ class Simulation:
 
     def close(self):
         self.stop.set()
+        self.lab.close()
         self.station_wake.set()
         if self.thread.is_alive():
             self.thread.join()
@@ -339,6 +385,19 @@ class Simulation:
 
 def get_route(simulation, target):
     parsed = urlsplit(target)
+    if parsed.path == "/api/experiment/preview":
+        raw = parse_qs(parsed.query).get("seed", [""])[0]
+        if raw == "current":
+            with simulation.lock:
+                tank = simulation.aquarium
+                if not tank.weather_demo:
+                    return json_response(400, {"error": "A weather aquarium is required."})
+                return json_response(200, laboratory.preview(tank))
+        if not raw.isascii() or not raw.isdecimal() or len(raw) > 10 or int(raw) > 4294967295:
+            return json_response(400, {"error": "Invalid seed or duration."})
+        return json_response(200, laboratory.preview(Aquarium("demo", int(raw), laboratory.START, weather_demo=True)))
+    if parsed.path == "/api/experiment":
+        return json_response(200, simulation.lab.view(parse_qs(parsed.query).get("replay") == ["1"]))
     if parsed.path in STATIC or parsed.path == "/hdmi":
         filename, content_type = STATIC["/" if parsed.path == "/hdmi" else parsed.path]
         return 200, content_type, (ROOT / "web" / filename).read_bytes(), {}
@@ -355,19 +414,27 @@ def get_route(simulation, target):
         if record is None:
             return json_response(404, {"error": "Nie znaleziono tej ryby."})
         return json_response(200, record)
+    english = parse_qs(parsed.query).get("lang") == ["en"]
     if parsed.path == "/rodowod.csv":
-        return 200, "text/csv; charset=utf-8", simulation.csv(), {
-            "Content-Disposition": 'attachment; filename="rodowod-ryb.csv"',
+        name = "fish-lineage" if english else "rodowod-ryb"
+        return 200, "text/csv; charset=utf-8", simulation.csv(english), {
+            "Content-Disposition": f'attachment; filename="{name}.csv"',
         }
     if parsed.path == "/wizyty.csv":
-        return 200, "text/csv; charset=utf-8", simulation.visits_csv(), {
-            "Content-Disposition": 'attachment; filename="wizyty-matuzale.csv"',
+        name = "matuzale-visits" if english else "wizyty-matuzale"
+        return 200, "text/csv; charset=utf-8", simulation.visits_csv(english), {
+            "Content-Disposition": f'attachment; filename="{name}.csv',
         }
     return json_response(404, {"error": "Brak takiej strony."})
 
 
 def json_response(status, payload):
     return status, "application/json; charset=utf-8", encode(payload).encode(), {}
+
+
+class AquariumServer(ThreadingHTTPServer):
+    # Allow simultaneous browser assets, panel polling and local display requests.
+    request_queue_size = 64
 
 
 class AquariumHandler(BaseHTTPRequestHandler):
@@ -407,6 +474,7 @@ class AquariumHandler(BaseHTTPRequestHandler):
             self.respond(json_response(403, {"error": "Otwórz panel na adresie serwera akwarium."}))
             return
         operation = {"/api/settings": "settings", "/api/feed": "feed", "/api/visit": "visit",
+                     "/api/experiment": "experiment", "/api/experiment/stop": "cancel",
                      "/api/weather": "weather", "/api/save": "save"}.get(self.path)
         if operation is None:
             self.respond(json_response(404, {"error": "Brak takiej operacji."}))
@@ -459,34 +527,34 @@ def stop_on_signal(_signal, _frame):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Akwarium z dziedzicznymi sieciami neuronowymi.")
-    parser.add_argument("--demo", action="store_true", help="Doba testowa trwa 22 sekundy i ma osobny plik danych.")
-    parser.add_argument("--weather-demo", action="store_true", help="Przyspieszone demo pogody z osobnym zapisem.")
-    parser.add_argument("--weather-station", action="store_true", help="Pogoda ze stacji Gdańsk-Rębiechowo (EPGD).")
+    parser = argparse.ArgumentParser(description=label("Aquarium with inherited neural networks.", "Akwarium z dziedzicznymi sieciami neuronowymi."))
+    parser.add_argument("--demo", action="store_true", help=label("Classic demo with a separate save and 22-second days.", "Doba testowa trwa 22 sekundy i ma osobny plik danych."))
+    parser.add_argument("--weather-demo", action="store_true", help=label("Accelerated weather demo with a separate save.", "Przyspieszone demo pogody z osobnym zapisem."))
+    parser.add_argument("--weather-station", action="store_true", help=label("Use weather observations from Gdańsk-Rębiechowo (EPGD).", "Pogoda ze stacji Gdańsk-Rębiechowo (EPGD)."))
     parser.add_argument("--learning", choices=("dynamic", "fixed"), default="dynamic",
-                        help="Uczenie w trakcie życia w demo pogody. Mutacje zachodzą w obu wariantach.")
-    parser.add_argument("--simulate-days", type=int, metavar="N", help="Przebiegnij N dób testowych i wypisz wyniki.")
-    parser.add_argument("--seed", type=int, default=54027, help="Ziarno losowania przy tworzeniu nowej populacji.")
-    parser.add_argument("--state", type=Path, help="Ścieżka do bazy SQLite.")
-    parser.add_argument("--bind", default="127.0.0.1", metavar="ADRES", help="Adres nasłuchiwania panelu.")
-    parser.add_argument("--port", type=int, default=8765, help="Port panelu.")
-    parser.add_argument("--display", choices=("browser", "tft"), default="browser", help="Wyjście obrazu.")
-    parser.add_argument("--tft-fps", type=int, default=12, help="Docelowe odświeżanie TFT.")
-    parser.add_argument("--tft-hz", type=int, default=8_000_000, help="Zegar SPI sterownika TFT, do 8 MHz.")
-    parser.add_argument("--tft-rotate", action="store_true", help="Obróć ekran TFT o 180°.")
+                        help=label("Lifetime learning in weather mode. Both variants allow mutations.", "Uczenie w trakcie życia w demo pogody. Mutacje zachodzą w obu wariantach."))
+    parser.add_argument("--simulate-days", type=int, metavar="N", help=label("Run N classic demo days and print results.", "Przebiegnij N dób testowych i wypisz wyniki."))
+    parser.add_argument("--seed", type=int, default=54027, help=label("Random seed for a new population.", "Ziarno losowania przy tworzeniu nowej populacji."))
+    parser.add_argument("--state", type=Path, help=label("SQLite database path.", "Ścieżka do bazy SQLite."))
+    parser.add_argument("--bind", default="127.0.0.1", metavar=label("ADDRESS", "ADRES"), help=label("Panel listening address.", "Adres nasłuchiwania panelu."))
+    parser.add_argument("--port", type=int, default=8765, help=label("Panel port.", "Port panelu."))
+    parser.add_argument("--display", choices=("browser", "tft"), default="browser", help=label("Display output.", "Wyjście obrazu."))
+    parser.add_argument("--tft-fps", type=int, default=12, help=label("Target TFT refresh rate.", "Docelowe odświeżanie TFT."))
+    parser.add_argument("--tft-hz", type=int, default=8_000_000, help=label("TFT SPI clock up to 8 MHz.", "Zegar SPI sterownika TFT, do 8 MHz."))
+    parser.add_argument("--tft-rotate", action="store_true", help=label("Rotate TFT by 180°.", "Obróć ekran TFT o 180°."))
     args = parser.parse_args()
     weather_enabled = args.weather_demo or args.weather_station
     if weather_enabled and args.simulate_days is not None:
-        parser.error("Próby wielu dób z pogodą uruchamia badania_pogody.py.")
+        parser.error(label("Use the lab or badania_pogody.py for weather trials.", "Próby wielu dób z pogodą uruchamia badania_pogody.py."))
     if args.learning == "fixed" and not weather_enabled:
-        parser.error("Wybór uczenia jest dostępny w akwarium z pogodą.")
+        parser.error(label("Learning options require weather mode.", "Wybór uczenia jest dostępny w akwarium z pogodą."))
     if args.simulate_days is not None:
         if args.simulate_days < 1:
-            parser.error("Liczba dób testowych musi być dodatnia.")
+            parser.error(label("Choose a positive number of days.", "Liczba dób testowych musi być dodatnia."))
         print(json.dumps(simulate_days(args.simulate_days, args.seed), ensure_ascii=False, indent=2))
         return 0
     if args.tft_fps < 1 or not 1 <= args.tft_hz <= 8_000_000:
-        parser.error("Podaj dodatnie odświeżanie oraz zegar SPI w zakresie do 8 MHz.")
+        parser.error(label("Use a positive refresh rate and SPI clock up to 8 MHz.", "Podaj dodatnie odświeżanie oraz zegar SPI w zakresie do 8 MHz."))
     mode = "demo" if args.demo or args.weather_demo else "live"
     if weather_enabled and mode == "demo":
         filename = f"nori-pogoda-{args.learning}.sqlite3"
@@ -498,15 +566,18 @@ def main():
     store = None
     try:
         store = Store(path)
-        aquarium = Aquarium(mode, args.seed, DEMO_START if mode == "demo" else time.time(), store.load(),
+        saved = store.load()
+        aquarium = Aquarium(mode, args.seed, DEMO_START if mode == "demo" else time.time(), saved,
                             weather_demo=weather_enabled, learning=args.learning)
         if args.weather_station:
             aquarium.set_weather("station")
+        if weather_enabled and saved is None:
+            aquarium.configure({**aquarium.settings, "ecosystem": True})
         store.save(aquarium, "startup")
         simulation = Simulation(aquarium, store)
         signal.signal(signal.SIGTERM, stop_on_signal)
         with ExitStack() as resources:
-            server = resources.enter_context(ThreadingHTTPServer((args.bind, args.port), AquariumHandler))
+            server = resources.enter_context(AquariumServer((args.bind, args.port), AquariumHandler))
             server.simulation = simulation
             displays_errors = []
             display_stop = threading.Event()
@@ -515,7 +586,7 @@ def main():
                 try:
                     from tft import DisplayLoop, hardware
                 except ImportError as error:
-                    raise OSError("Tryb TFT wymaga pakietów python3-pil i python3-numpy.") from error
+                    raise OSError(label("TFT mode requires python3-pil and python3-numpy.", "Tryb TFT wymaga pakietów python3-pil i python3-numpy.")) from error
                 shield = resources.enter_context(hardware(args.tft_hz))
                 shield.initialize(args.tft_rotate)
 
@@ -526,7 +597,8 @@ def main():
                 display = DisplayLoop(shield, simulation.screen, args.tft_fps, display_failed)
             server.timeout = 0.25
             host, port = server.server_address
-            print(f"Panel: http://{host}:{port}   Tryb: {'testowy' if mode == 'demo' else 'zegar rzeczywisty'}", flush=True)
+            status = label("demo", "testowy") if mode == "demo" else label("real time", "zegar rzeczywisty")
+            print(f"Nori · http://{host}:{port} · {status}", flush=True)
             simulation.start()
             try:
                 if display is not None:
@@ -542,9 +614,9 @@ def main():
                 finally:
                     simulation.close()
             if displays_errors:
-                raise OSError("Błąd wyświetlania TFT: " + str(displays_errors[0]))
+                raise OSError(label("TFT display error · ", "Błąd wyświetlania TFT · ") + str(displays_errors[0]))
     except (OSError, ValueError, sqlite3.Error) as error:
-        print("Akwarium: " + str(error), file=sys.stderr)
+        print("Nori · " + str(error), file=sys.stderr)
         return 1
     finally:
         if store is not None:

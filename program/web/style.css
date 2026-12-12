@@ -58,7 +58,7 @@ h3 { font-size: 0.94rem; font-weight: 580; }
 .hdmi-weather p { margin-top: 6px; }
 .dashboard .lineage, .dashboard .settings, .dashboard .habitat .weather-panel,
 .dashboard .generations .table-wrap, .dashboard .generations a, .dashboard #invite,
-.dashboard .visit-status, .dashboard .mast-actions a[href="?widok=akwarium"] { display: none; }
+.dashboard .visit-status, .dashboard:not(.watch) .mast-actions a[href*="widok=akwarium"] { display: none; }
 .dashboard .weather-panel[hidden], .dashboard .hdmi-weather[hidden] { display: none; }
 .dashboard #tank { cursor: default; }
 @media (min-width: 851px) {
@@ -224,6 +224,12 @@ tbody tr:last-child td:first-child { color: var(--mint); }
 .display-only .weather-panel,
 .display-only .visit-status { display: none; }
 .display-only .habitat { width: min(100vw, 150dvh); border: 0; border-radius: 0; }
+.watch #display-link, .watch #invite, .watch #feed, .watch #checkpoint,
+.watch .mast-actions a[href*="/lab"], .watch a[download] { display: none; }
+.watch.offline #tank { opacity: .35; }
+.watch.offline #mode { color: var(--error); }
+.watch.display-only.offline .masthead { display: block; position: absolute; z-index: 1; background: var(--base); padding: 10px; }
+.watch.display-only.offline .masthead :is(h1, .mast-actions) { display:none; }
 
 @media (max-width: 850px) {
   .layout { grid-template-columns: minmax(0, 1fr); }
@@ -236,4 +242,72 @@ tbody tr:last-child td:first-child { color: var(--mint); }
   .masthead { margin-bottom: 16px; }
   .habitat-metrics, .habitat-time { padding-inline: 12px; }
   .fields { gap: 8px; }
+}
+
+/* Profiles, living food and shared controls. */
+[hidden] { display: none !important; }
+.switch { display: inline-flex; border-radius: 9px; gap: 2px; padding: 3px; background: var(--base); }
+.switch button { min-height: 32px; border: 0; background: transparent; padding: 5px 10px; font-size: .86rem; }
+.switch button[aria-pressed=true] { color: var(--base); background: var(--mint); }
+.living { display: flex; flex-wrap: wrap; gap: 6px 16px; border-top: 1px solid var(--border);
+  color: var(--quiet); font-size: .87rem; padding: 10px 18px; font-variant-numeric: tabular-nums; }
+.living span:first-child, #habit { color: var(--mint); }
+#eco-settings { min-width: 0; border-radius: 9px; border: 1px solid var(--border); margin: 0; padding: 12px; }
+#eco-settings legend { color: var(--mint); padding: 0 6px; }
+.toggle { display: flex; align-items: center; gap: 8px; margin: 10px 0 6px; color: var(--ink); }
+.toggle input { min-height: 0; width: 18px; height: 18px; accent-color: var(--mint); }
+.family { padding: clamp(14px, 2.25vw, 23px); scroll-margin-top: 12px; }
+.family-nav { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 7px; margin: 12px 0; }
+#profile, #family-note, #duration, #eco-settings p { font-size: .85rem; }
+#profile { margin-top: 12px; padding: 12px; background: var(--base); border-radius: 9px; display: grid; gap: 5px; }
+#comparison { table-layout: fixed; }
+#comparison th, #comparison td { text-align: center; padding: 6px 2px; white-space: normal; overflow-wrap: anywhere; }
+#comparison th:first-child { width: 37%; text-align: left; padding-left: 0; }
+#comparison th small, #comparison th strong { display: block; }
+#comparison th strong, #comparison th button { color: var(--ink); }
+#comparison th button { color: var(--mint); padding: 0; min-height: 0; border: none; background: transparent; text-decoration: underline; }
+#comparison canvas { display: block; width: 100%; max-width: 110px; height: auto; margin: 0 auto; }
+#comparison .shared { color: var(--mint); background: #16414a; }
+#comparison .mutated { color: var(--amber); }
+#family-note { margin-top: 12px; }
+.display-only .living, .dashboard .family { display: none; }
+@media (max-width: 850px) {
+  .family { order: 1; }
+  .monitor { order: 3; }
+}
+@media (max-width: 480px) {
+  #comparison { font-size: .79rem; }
+  .mast-actions { gap: 9px 13px; font-size: .88rem; }
+  .family .switch button { padding: 5px 8px; }
+  .habitat-metrics { gap: 6px; }
+}
+
+.lab {max-width: 1260px;}
+.lab-setup, .arm-controls, .lab-bar {display: flex; flex-wrap: wrap; align-items: end; gap: 12px;}
+.lab-setup label {flex: 1 1 130px;}
+.lab-setup label:first-child {flex-grow: 2;}
+.lab-tanks {display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px;}
+.arm {overflow: hidden;}
+.arm-controls {padding: 14px; align-items: center;}
+.arm-controls label {flex: 1 1 92px;}
+.arm-controls .toggle {margin: 0;}
+.arm-controls h2, #daily th:nth-child(2) {color: var(--mint);}
+.arm:nth-child(2) h2, #daily th:nth-child(3) {color: var(--amber);}
+.replay {display: block; width: 100%; aspect-ratio: 3/2; background: url("/laguna.png") center / cover;}
+.arm-summary {min-height: 42px; padding: 11px 15px; font-size: .88rem;}
+.lab-bar {align-items: center; margin: 15px 0;}
+.lab-bar input {flex: 1; min-width: 110px; accent-color: var(--mint);}
+#elapsed {font-variant-numeric: tabular-nums;}
+.lab-results {padding: 18px;}
+.lab-results p {font-size: .86rem; margin-top: 10px;}
+#lab-error {color: var(--error);}
+#lab-error:empty {display: none;}
+#measure {width: auto; max-width: 100%;}
+#trend {display: block; height: 166px; width: 100%; margin-top: 10px;}
+@media (max-width: 770px) {
+  .lab-tanks {grid-template-columns: 1fr;}
+  .arm-controls {gap: 8px;}
+  .lab-setup label {flex-basis: 110px;}
+  .lab-setup label:first-child {flex-basis: 100%;}
+  .lab-bar input {order: 3; flex-basis: 100%;}
 }

@@ -1,81 +1,59 @@
-NORI NA RASPBERRY PI
+NORI LAGUNA ON RASPBERRY PI
 
-TRÓJMIASTO · DWA EKRANY
+Polska instrukcja jest w pliku START.pl.txt.
 
-   Rozpakuj nori-laguna-trojmiasto.zip na Raspberry Pi OS. Następnie
-   wejdź do katalogu i uruchom instalator
+TRY THE WEATHER DEMO
 
-     cd nori-laguna
-     bash instaluj.sh --dwa-ekrany
+   Clone the repository or extract its ZIP in a new directory. Open a
+   terminal in the directory containing this file. Run
 
-   Waveshare pokazuje lagunę. Po podłączeniu HDMI pojawia się panel
-   z pogodą EPGD, statystykami i godziną ostatniego zapisu. Na wersji
-   Desktop panel startuje w zalogowanej sesji graficznej, na Lite przez KMS.
-   W trybie Desktop Chromium otwiera zmaksymalizowane okno z tymczasowym
-   profilem i wyłączonym przyspieszeniem GPU. F11 włącza pełny ekran.
-   Panel w przeglądarce Pi jest pod http://127.0.0.1:8765/hdmi.
+     python3 program/akwarium.py --weather-demo --port 8789
 
-   Akwarium pogodowe ma oddzielną populację i zapisuje ją co 5 minut
-   w ~/akwarium-pi/dane/nori-trojmiasto-dynamic.sqlite3. Narodziny,
-   śmierć i karmienie również wywołują zapis. Przy planowanym odłączeniu
-   można użyć „Zapisz teraz” w przeglądarce. Szczegóły w program/README.md.
+   Open http://127.0.0.1:8789/ or http://127.0.0.1:8789/lab.
+   The demo has its own save. Press Ctrl+C to stop it.
+   The browser starts in English. Use EN or PL to switch languages.
+   See README.md for profiles, feeding, seasons and paired trials.
 
-   Jeżeli pomiar EPGD wygaśnie, włącza się pogoda symulowana. Po udanym
-   odczycie program automatycznie wraca do warunków z Rębiechowa.
+BEFORE UPDATING
 
-KLASYCZNE AKWARIUM
+   Keep the previous program and a consistent backup of its SQLite data.
+   Use SQLite backup or stop the service before copying the data directory.
+   The installer replaces the user service, installs system packages and
+   enables startup. It keeps existing populations in ~/akwarium-pi/dane.
+   Enable Living lagoon in the settings of an older weather aquarium
+   when you want to introduce the new habitat.
 
-Cykl doby, drobne fale, ruchome refleksy, kryjówki i przeloty mew.
-Autozapis w trybie rzeczywistym co godzinę do jednej migawki SQLite.
+WEATHER AQUARIUM WITH TWO DISPLAYS
 
-Wydanie z rozrodem zwykłych ryb z żyjących par i bez ich uzupełniania
-z rezerwy. Aktualizacja wczytuje istniejący zapis akwarium.
+   Run as a regular user on Raspberry Pi OS with Python 3.10 or later.
+   Follow the Waveshare wiring table in program/README.md with power off.
+   From the directory containing instaluj.sh run
 
-1. Podłącz Waveshare 4inch TFT Touch Shield (ILI9486) według tabeli
-   w program/README.md. Połączenia zmieniaj przy wyłączonym zasilaniu.
-   Shield zdejmij z Arduino Uno i ustaw SPI Config w pozycję D11–D13.
+     bash instaluj.sh --two-screens
 
-2. Skopiuj nori-laguna-trojmiasto.zip na Raspberry Pi z Raspberry Pi OS.
-   W terminalu Pi, w katalogu z ZIP-em, wpisz
+   To use Polish on the TFT and HDMI displays, run instead
 
-     unzip nori-laguna-trojmiasto.zip
-     cd nori-laguna
-     bash instaluj.sh
+     NORI_LANG=pl bash instaluj.sh --dwa-ekrany
 
-   Jeśli brakuje unzip, użyj python3 -m zipfile -e nori-laguna-trojmiasto.zip .
+   The Waveshare 480 x 320 TFT shows the lagoon. HDMI shows the dashboard
+   in Chromium on Desktop or through KMS on Lite. Reboot if requested.
+   On Desktop, sign into the graphical session and press F11 for full screen.
+   The dashboard is also available on the Pi at http://127.0.0.1:8765/hdmi.
 
-3. Instalator pobiera pakiety, włącza SPI i ustawia autostart TFT.
-   Jeśli poprosi o ponowne uruchomienie Pi, wpisz sudo reboot.
-   Pliki programu trafiają do ~/akwarium-pi/program, a dane akwarium
-   do ~/akwarium-pi/dane. Dzienny posiłek jest ustawiony na 20:00 Warszawa.
-   Przy aktualizacji instalator wczyta poprzednią populację i jej ustawienia.
+   Live weather uses Gdansk-Rebiechowo (EPGD) and falls back to simulated
+   weather when observations expire. The weather population is saved in
+   ~/akwarium-pi/dane/nori-trojmiasto-dynamic.sqlite3 every five minutes
+   and after births, deaths and feeding. Use Save now before shutting down.
 
-   Stan usługi
-     systemctl --user status akwarium.service
+CLASSIC AQUARIUM AND SERVICE
 
-   Ostatnie wpisy dziennika
-     journalctl --user -u akwarium.service -n 40
+   bash instaluj.sh              Classic aquarium on TFT
+   bash instaluj.sh --browser    Classic aquarium in a browser
+   bash instaluj.sh --demo       Pause the installed aquarium for a classic
+                                 demo and resume it on Ctrl+C
 
-SZYBKA PRÓBA
+   systemctl --user status akwarium.service
+   journalctl --user -u akwarium.service -n 40
 
-   W katalogu rozpakowanej paczki wpisz bash instaluj.sh --demo.
-   Doba trwa 22 sekundy. Próba ma osobny zapis. Jeżeli produkcyjne
-   akwarium działa w usłudze, skrypt zatrzyma je na czas próby
-   i wznowi po Ctrl+C.
-
-   Tabliczka przy zamku podaje liczebność całej żywej populacji i najwyższe
-   pokolenie wśród żyjących ryb. W świeżej próbie pierwsza noc zaczyna
-   się po około pięciu sekundach. W panelu możesz wybrać rybę, obejrzeć
-   jej pamięć miejsc oraz podać kolejne porcje pokarmu przy tablicy.
-
-   Do pierwszego uruchomienia w przeglądarce wybierz
-     bash instaluj.sh --przegladarka
-   Ten sam widok w przyspieszonej próbie otworzy polecenie
-     bash instaluj.sh --demo --przegladarka
-
-   Panel jest dostępny na Pi pod http://127.0.0.1:8765/. Żeby otworzyć
-   go na Macu, zestaw tunel SSH, podstawiając użytkownika i adres Pi
-
-     ssh -N -L 8765:127.0.0.1:8765 uzytkownik@adres-pi
-
-   Następnie otwórz http://127.0.0.1:8765/ w przeglądarce na Macu.
+   Keep the control panel on loopback. The optional view-only service
+   is described in docs/viewer.md and must be configured separately.

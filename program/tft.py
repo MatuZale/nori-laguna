@@ -3,6 +3,7 @@
 from contextlib import ExitStack, contextmanager
 from functools import lru_cache
 import json
+import os
 from math import atan2, cos, pi, sin
 from pathlib import Path
 from struct import pack
@@ -66,6 +67,14 @@ class CounterSign:
         dw, dh = digits["w"], digits["h"]
         with Image.open(art / "laguna-tablica.png") as atlas:
             self.plates = [atlas.crop((0, i * h, w, (i + 1) * h)).convert("RGBA") for i in (0, 1)]
+            if os.environ.get("NORI_LANG") != "pl" and layout.get("english"):
+                for night, plate in enumerate(self.plates):
+                    draw = ImageDraw.Draw(plate)
+                    draw.rectangle((6, 4, 62, 10), fill="#194d43" if night else "#244144")
+                    for i, row in enumerate(layout["english"]):
+                        for j, bit in enumerate(row):
+                            if bit == "1":
+                                draw.point((10 + j, 5 + i), fill="#acf7cc" if night else "#bfccb3")
             self.glyphs = []
             for i in (0, 1):
                 top = digits["row"] + i * dh
@@ -380,6 +389,17 @@ class Scene:
             r = 1 + int(rise > 68) + int(i % 3 == 0 and rise > 164)
             draw.ellipse((x - r, y - r, x + r, y + r), outline=(22, 51, 62) if night else (65, 137, 139))
             draw.point((x - 1, y - r), fill=(48, 75, 82) if night else (146, 200, 185))
+        for source, x, y, stock in (state.get("habitat") or {}).get("patches", ()):
+            px, py = world_x(x), world_y(y)
+            if source == "plants":
+                for i in range(-2, 3):
+                    dx = i * 6 + round(2 * sin(motion * .75 + i + px))
+                    draw.polygon([(px, 304), (px + dx - 3, 286), (px + dx, py + abs(i) * 4),
+                                  (px + dx + 2, 292)], fill="#288467" if stock else "#235547")
+            for i in range(stock):
+                angle = i * 2.4 + motion * .34
+                u, v = px + round(cos(angle) * i * 2), py + round(sin(angle) * i * 1.7)
+                draw.ellipse((u-1, v-1, u+1, v+1), fill="#b3ea78" if source == "plants" else "#79f3d9")
         for x, y in state["food"]:
             x, y = world_x(x), world_y(y)
             draw.rectangle((x - 1, y - 1, x + 1, y + 1), fill=(64, 59, 44) if night else (208, 159, 98))
